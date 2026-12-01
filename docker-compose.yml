@@ -1,23 +1,23 @@
 services:
-  app:
+  web:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: facturas_sv_app
+    container_name: facturas-personal-web
     restart: unless-stopped
     ports:
-      - "8088:80"
+      - "8086:80"
     environment:
       APP_NAME: "Facturación Electrónica SV"
       APP_ENV: production
       APP_DEBUG: "false"
       APP_KEY: "base64:0+GrfSP3EYc4tWSY1LcAvgCcj+/j7MTUYfXh53Basws="
-      APP_URL: "http://localhost:8088"
+      APP_URL: "http://localhost:8086"
       APP_LOCALE: es
       APP_FALLBACK_LOCALE: es
       LOG_CHANNEL: stderr
       DB_CONNECTION: mysql
-      DB_HOST: db
+      DB_HOST: mysql
       DB_PORT: "3306"
       DB_DATABASE: facturas_sv
       DB_USERNAME: facturas
@@ -26,17 +26,19 @@ services:
       CACHE_STORE: database
       QUEUE_CONNECTION: database
     volumes:
-      - facturas_storage:/var/www/html/storage
+      - facturas_personal_storage:/var/www/html/storage
     depends_on:
-      db:
+      mysql:
         condition: service_healthy
     networks:
-      - facturas_net
+      - facturas-personal-net
 
-  db:
+  mysql:
     image: mysql:8.0
-    container_name: facturas_sv_db
+    container_name: facturas-personal-mysql
     restart: unless-stopped
+    ports:
+      - "3310:3306"
     environment:
       MYSQL_DATABASE: facturas_sv
       MYSQL_USER: facturas
@@ -44,19 +46,35 @@ services:
       MYSQL_ROOT_PASSWORD: root_facturas_sv_2026
       TZ: America/El_Salvador
     volumes:
-      - facturas_mysql_data:/var/lib/mysql
+      - facturas_personal_mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_facturas_sv_2026"]
       interval: 5s
       timeout: 5s
       retries: 15
     networks:
-      - facturas_net
+      - facturas-personal-net
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: facturas-personal-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8087:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: root_facturas_sv_2026
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - facturas-personal-net
 
 volumes:
-  facturas_mysql_data:
-  facturas_storage:
+  facturas_personal_mysql_data:
+  facturas_personal_storage:
 
 networks:
-  facturas_net:
+  facturas-personal-net:
     driver: bridge
