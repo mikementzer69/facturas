@@ -4,9 +4,9 @@ set -e
 cd /var/www/html
 
 mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs bootstrap/cache
-chown -R www-data:www-data storage bootstrap/cache
+chown -R application:application storage bootstrap/cache
 
-echo "Esperando a que MySQL esté disponible en ${DB_HOST:-db}:${DB_PORT:-3306}..."
+echo "Esperando a que MySQL esté disponible en ${DB_HOST:-mysql}:${DB_PORT:-3306}..."
 until php -r "
 try {
     new PDO(
@@ -31,7 +31,5 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
-
-echo "Iniciando Apache..."
-exec apache2-foreground
+chown -R application:application storage bootstrap/cache
+echo "Laravel listo."
