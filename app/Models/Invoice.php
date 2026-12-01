@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Models;
+
+use App\Services\ElSalvadorCatalogs;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Invoice extends Model
+{
+    protected $fillable = [
+        'client_id',
+        'user_id',
+        'tipo_dte',
+        'codigo_generacion',
+        'numero_control',
+        'sello_recibido',
+        'ambiente',
+        'tipo_modelo',
+        'tipo_operacion',
+        'fec_emi',
+        'hor_emi',
+        'tipo_moneda',
+        'doc_relacionado_tipo',
+        'doc_relacionado_numero',
+        'doc_relacionado_fecha',
+        'condicion_operacion',
+        'forma_pago',
+        'plazo',
+        'periodo',
+        'total_no_suj',
+        'total_exenta',
+        'total_gravada',
+        'sub_total_ventas',
+        'descu_no_suj',
+        'descu_exenta',
+        'descu_gravada',
+        'total_descu',
+        'sub_total',
+        'total_iva',
+        'iva_rete1',
+        'rete_renta',
+        'monto_total_operacion',
+        'total_pagar',
+        'total_letras',
+        'estado',
+        'observaciones',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'fec_emi' => 'date',
+            'doc_relacionado_fecha' => 'date',
+            'total_no_suj' => 'decimal:2',
+            'total_exenta' => 'decimal:2',
+            'total_gravada' => 'decimal:2',
+            'sub_total_ventas' => 'decimal:2',
+            'total_descu' => 'decimal:2',
+            'sub_total' => 'decimal:2',
+            'total_iva' => 'decimal:2',
+            'iva_rete1' => 'decimal:2',
+            'rete_renta' => 'decimal:2',
+            'monto_total_operacion' => 'decimal:2',
+            'total_pagar' => 'decimal:2',
+        ];
+    }
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(InvoiceItem::class)->orderBy('num_item');
+    }
+
+    public function getTipoDteNombreAttribute(): string
+    {
+        return ElSalvadorCatalogs::nombreTipoDte($this->tipo_dte);
+    }
+
+    public function getTipoDteNombreLargoAttribute(): string
+    {
+        return ElSalvadorCatalogs::tiposDte()[$this->tipo_dte]['nombre_largo'] ?? $this->tipo_dte;
+    }
+
+    public function getCondicionNombreAttribute(): string
+    {
+        return ElSalvadorCatalogs::condicionesOperacion()[$this->condicion_operacion] ?? 'Contado';
+    }
+
+    public function getFormaPagoNombreAttribute(): string
+    {
+        return ElSalvadorCatalogs::formasPago()[$this->forma_pago] ?? $this->forma_pago;
+    }
+}
