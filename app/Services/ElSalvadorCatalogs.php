@@ -261,27 +261,30 @@ class ElSalvadorCatalogs
         ];
     }
 
+    private static ?array $actividadesCache = null;
+
     public static function actividadesFrecuentes(): array
     {
-        return [
-            '62010' => 'Programación informática',
-            '62020' => 'Consultorías y gestión de servicios informáticos',
-            '62090' => 'Otras actividades de tecnología de información',
-            '69100' => 'Actividades jurídicas',
-            '69200' => 'Actividades de contabilidad, teneduría de libros y auditoría',
-            '70200' => 'Actividades de consultoría en gestión empresarial',
-            '71101' => 'Servicios de arquitectura y planificación urbana',
-            '71102' => 'Servicios de ingeniería',
-            '73100' => 'Publicidad',
-            '74100' => 'Actividades de diseño especializado',
-            '46900' => 'Venta al por mayor de otros productos',
-            '47190' => 'Venta al por menor de otros productos en comercios no especializados',
-            '47910' => 'Venta al por menor por correo o internet',
-            '56101' => 'Restaurantes',
-            '85499' => 'Enseñanza formal y capacitaciones',
-            '86201' => 'Clínicas médicas',
-            '96092' => 'Servicios n.c.p.',
-            '10005' => 'Otros (Persona Natural / Servicios Personales)',
+        return self::actividadesEconomicas();
+    }
+
+    public static function actividadesEconomicas(): array
+    {
+        if (self::$actividadesCache !== null) {
+            return self::$actividadesCache;
+        }
+
+        $path = database_path('data/cat_019_actividades.json');
+        if (is_file($path)) {
+            $decoded = json_decode((string) file_get_contents($path), true);
+            if (is_array($decoded) && ! empty($decoded)) {
+                return self::$actividadesCache = $decoded;
+            }
+        }
+
+        return self::$actividadesCache = [
+            '62010' => 'Programación Informática',
+            '10005' => 'Otros',
         ];
     }
 
