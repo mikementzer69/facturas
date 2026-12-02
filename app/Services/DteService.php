@@ -23,8 +23,10 @@ class DteService
     public static function generarNumeroControl(string $tipoDte, ?IssuerSetting $issuer = null): string
     {
         $issuer ??= IssuerSetting::current();
-        $estable = strtoupper(str_pad(substr(preg_replace('/[^A-Za-z0-9]/', '', $issuer->cod_estable_mh ?: 'M001'), 0, 4), 4, '0'));
-        $pv = strtoupper(str_pad(substr(preg_replace('/[^A-Za-z0-9]/', '', $issuer->cod_punto_venta_mh ?: 'P001'), 0, 4), 4, '0'));
+        $rawEstable = $issuer->cod_estable_mh ?: ($issuer->cod_estable ?: 'M001');
+        $rawPv = $issuer->cod_punto_venta_mh ?: ($issuer->cod_punto_venta ?: 'P001');
+        $estable = strtoupper(str_pad(substr(preg_replace('/[^A-Za-z0-9]/', '', $rawEstable), 0, 4), 4, '0'));
+        $pv = strtoupper(str_pad(substr(preg_replace('/[^A-Za-z0-9]/', '', $rawPv), 0, 4), 4, '0'));
         $prefijo = sprintf('DTE-%02d-%s%s-', (int) $tipoDte, $estable, $pv);
 
         $ultimo = Invoice::where('tipo_dte', $tipoDte)
@@ -236,10 +238,10 @@ class DteService
             ],
             'telefono' => $issuer->telefono,
             'correo' => $issuer->correo,
-            'codEstableMH' => $issuer->cod_estable_mh,
-            'codEstable' => $issuer->cod_estable_mh,
-            'codPuntoVentaMH' => $issuer->cod_punto_venta_mh,
-            'codPuntoVenta' => $issuer->cod_punto_venta_mh,
+            'codEstableMH' => $issuer->cod_estable_mh ?: null,
+            'codEstable' => $issuer->cod_estable ?: 'M001',
+            'codPuntoVentaMH' => $issuer->cod_punto_venta_mh ?: null,
+            'codPuntoVenta' => $issuer->cod_punto_venta ?: 'P001',
         ];
 
         $client = $invoice->client;

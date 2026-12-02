@@ -19,10 +19,39 @@ class IssuerSetting extends Model
         'complemento_direccion',
         'telefono',
         'correo',
+        'cod_estable',
+        'cod_punto_venta',
         'cod_estable_mh',
         'cod_punto_venta_mh',
         'ambiente',
+        'mh_user',
+        'mh_password',
+        'certificado_path',
+        'certificado_password',
+        'smtp_host',
+        'smtp_port',
+        'smtp_encryption',
+        'smtp_username',
+        'smtp_password',
+        'smtp_from_address',
+        'smtp_from_name',
     ];
+
+    protected $hidden = [
+        'mh_password',
+        'certificado_password',
+        'smtp_password',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'mh_password' => 'encrypted',
+            'certificado_password' => 'encrypted',
+            'smtp_password' => 'encrypted',
+            'smtp_port' => 'integer',
+        ];
+    }
 
     public static function current(): self
     {
@@ -34,17 +63,24 @@ class IssuerSetting extends Model
                 'nombre' => 'Mi Nombre o Razón Social',
                 'nombre_comercial' => 'Facturación Personal SV',
                 'cod_actividad' => '62010',
-                'desc_actividad' => 'Programación informática',
+                'desc_actividad' => 'Programación Informática',
                 'tipo_establecimiento' => '02',
                 'departamento' => '06',
                 'municipio' => '14',
                 'complemento_direccion' => 'San Salvador, El Salvador',
                 'telefono' => '2200-0000',
                 'correo' => 'admin@facturas.sv',
-                'cod_estable_mh' => 'M001',
-                'cod_punto_venta_mh' => 'P001',
+                'cod_estable' => 'M001',
+                'cod_punto_venta' => 'P001',
+                'cod_estable_mh' => null,
+                'cod_punto_venta_mh' => null,
                 'ambiente' => '00',
             ]
         );
+    }
+
+    public function getCertificadoFilenameAttribute(): ?string
+    {
+        return $this->certificado_path ? basename($this->certificado_path) : null;
     }
 }

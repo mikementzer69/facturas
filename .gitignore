@@ -17,6 +17,8 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/app/certificates
+/storage/app/private/certificates
 /storage/pail
 /vendor
 Homestead.json

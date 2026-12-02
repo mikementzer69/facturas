@@ -2,120 +2,287 @@
 
 @section('title', 'Configuración del Emisor · Facturación Electrónica SV')
 @section('header', 'Configuración del Emisor y Seguridad')
-@section('subheader', 'Tus datos fiscales de El Salvador que aparecerán en cada comprobante DTE')
+@section('subheader', 'Datos fiscales, credenciales API de Hacienda, certificado digital (.crt) y correo saliente SMTP')
 
 @section('content')
     <div class="space-y-6">
-        <form method="POST" action="{{ route('settings.update') }}" class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-5">
+        <form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data"
+              class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-8">
             @csrf
             @method('PUT')
-            <h2 class="font-semibold text-slate-900 border-b border-slate-100 pb-2">Datos del Emisor (Ministerio de Hacienda SV)</h2>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Nombre o Razón Social *</label>
-                    <input type="text" name="nombre" value="{{ old('nombre', $issuer->nombre) }}" required
-                           class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-600 outline-none">
-                </div>
+            {{-- 1. Datos Generales y Fiscales --}}
+            <div class="space-y-4">
+                <h2 class="font-semibold text-blue-700 border-b border-slate-200 pb-2">
+                    1. Datos Generales y Fiscales del Emisor
+                </h2>
 
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Nombre Comercial</label>
-                    <input type="text" name="nombre_comercial" value="{{ old('nombre_comercial', $issuer->nombre_comercial) }}"
-                           class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-600 outline-none">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">NIT (o DUI homologado) *</label>
-                    <input type="text" name="nit" value="{{ old('nit', $issuer->nit) }}" required
-                           class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-blue-600 outline-none">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">NRC</label>
-                    <input type="text" name="nrc" value="{{ old('nrc', $issuer->nrc) }}"
-                           class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-blue-600 outline-none">
-                </div>
-
-                <div class="md:col-span-2 relative">
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Actividad Económica (CAT-019 · {{ count($actividades) }} actividades) *</label>
-                    <input type="text" id="emisor-actividad-search" autocomplete="off"
-                           placeholder="Buscar por código o nombre (ej. 62010, programación, ferretería, servicios)..."
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm mb-2 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none">
-                    <div id="emisor-actividad-results" class="hidden absolute z-30 left-0 right-0 top-[68px] max-h-60 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-lg divide-y divide-slate-100 text-xs"></div>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
-                        <input type="text" id="emisor_cod_actividad" name="cod_actividad" value="{{ old('cod_actividad', $issuer->cod_actividad) }}" required
-                               placeholder="Código" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
-                        <input type="text" id="emisor_desc_actividad" name="desc_actividad" value="{{ old('desc_actividad', $issuer->desc_actividad) }}" required
-                               placeholder="Descripción de actividad económica" class="md:col-span-3 rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Departamento *</label>
-                    <select id="emisor_departamento" name="departamento" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                        @foreach ($departamentos as $cod => $nombre)
-                            <option value="{{ $cod }}" @selected(old('departamento', $issuer->departamento) == $cod)>{{ $cod }} - {{ $nombre }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Municipio *</label>
-                    <select id="emisor_municipio" name="municipio" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
-                </div>
-
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Dirección (Complemento) *</label>
-                    <input type="text" name="complemento_direccion" value="{{ old('complemento_direccion', $issuer->complemento_direccion) }}" required
-                           class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Teléfono</label>
-                    <input type="text" name="telefono" value="{{ old('telefono', $issuer->telefono) }}"
-                           class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Correo Electrónico</label>
-                    <input type="email" name="correo" value="{{ old('correo', $issuer->correo) }}"
-                           class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Tipo Establecimiento *</label>
-                    <select name="tipo_establecimiento" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                        @foreach ($tiposEstablecimiento as $cod => $label)
-                            <option value="{{ $cod }}" @selected(old('tipo_establecimiento', $issuer->tipo_establecimiento) == $cod)>{{ $cod }} - {{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Cód. Estab. *</label>
-                        <input type="text" name="cod_estable_mh" value="{{ old('cod_estable_mh', $issuer->cod_estable_mh) }}" required maxlength="4"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nombre o Razón Social *</label>
+                        <input type="text" name="nombre" value="{{ old('nombre', $issuer->nombre) }}" required
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-600 outline-none">
                     </div>
+
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">P. Venta *</label>
-                        <input type="text" name="cod_punto_venta_mh" value="{{ old('cod_punto_venta_mh', $issuer->cod_punto_venta_mh) }}" required maxlength="4"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nombre Comercial</label>
+                        <input type="text" name="nombre_comercial" value="{{ old('nombre_comercial', $issuer->nombre_comercial) }}"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-600 outline-none">
                     </div>
+
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Ambiente *</label>
-                        <select name="ambiente" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">
-                            @foreach ($ambientes as $cod => $label)
-                                <option value="{{ $cod }}" @selected(old('ambiente', $issuer->ambiente) == $cod)>{{ $cod }}</option>
-                            @endforeach
-                        </select>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">NIT (o DUI homologado) *</label>
+                        <input type="text" name="nit" value="{{ old('nit', $issuer->nit) }}" required
+                               placeholder="06140302870017"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-blue-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">NRC</label>
+                        <input type="text" name="nrc" value="{{ old('nrc', $issuer->nrc) }}"
+                               placeholder="Ej. 123456-7"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-blue-600 outline-none">
+                    </div>
+
+                    <div class="md:col-span-2 relative">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Actividad Económica (CAT-019 · {{ count($actividades) }} actividades) *</label>
+                        <input type="text" id="emisor-actividad-search" autocomplete="off"
+                               placeholder="Buscar por código o nombre (ej. 62010, programación, acero, ferretería, servicios)..."
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm mb-2 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none">
+                        <div id="emisor-actividad-results" class="hidden absolute z-30 left-0 right-0 top-[68px] max-h-60 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-lg divide-y divide-slate-100 text-xs"></div>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+                            <input type="text" id="emisor_cod_actividad" name="cod_actividad" value="{{ old('cod_actividad', $issuer->cod_actividad) }}" required
+                                   placeholder="Código" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono">
+                            <input type="text" id="emisor_desc_actividad" name="desc_actividad" value="{{ old('desc_actividad', $issuer->desc_actividad) }}" required
+                                   placeholder="Descripción de actividad económica" class="md:col-span-3 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="pt-3 border-t border-slate-200 flex justify-end">
-                <button type="submit" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
-                    Guardar Datos del Emisor
+            {{-- 2. Ubicación, Contacto y Códigos de Establecimiento --}}
+            <div class="space-y-4">
+                <h2 class="font-semibold text-blue-700 border-b border-slate-200 pb-2">
+                    2. Ubicación, Contacto y Códigos de Establecimiento
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Departamento (CAT-012) *</label>
+                        <select id="emisor_departamento" name="departamento" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            @foreach ($departamentos as $cod => $nombre)
+                                <option value="{{ $cod }}" @selected(old('departamento', $issuer->departamento) == $cod)>{{ $cod }} — {{ strtoupper($nombre) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Municipio (CAT-013) *</label>
+                        <select id="emisor_municipio" name="municipio" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Teléfono *</label>
+                        <input type="text" name="telefono" value="{{ old('telefono', $issuer->telefono) }}" required
+                               placeholder="2222-0000"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Correo Electrónico Emisor *</label>
+                        <input type="email" name="correo" value="{{ old('correo', $issuer->correo) }}" required
+                               placeholder="dte@midominio.com"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+
+                    <div class="md:col-span-4">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Dirección Complemento *</label>
+                        <input type="text" name="complemento_direccion" value="{{ old('complemento_direccion', $issuer->complemento_direccion) }}" required
+                               placeholder="Calle, colonia, número de local, distrito..."
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Tipo Establecimiento *</label>
+                        <select name="tipo_establecimiento" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            @foreach ($tiposEstablecimiento as $cod => $label)
+                                <option value="{{ $cod }}" @selected(old('tipo_establecimiento', $issuer->tipo_establecimiento) == $cod)>{{ $cod }} - {{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Cód. Establecimiento Local *</label>
+                        <input type="text" name="cod_estable" value="{{ old('cod_estable', $issuer->cod_estable ?? 'M001') }}" required maxlength="4"
+                               placeholder="M001"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Cód. Punto Venta Local *</label>
+                        <input type="text" name="cod_punto_venta" value="{{ old('cod_punto_venta', $issuer->cod_punto_venta ?? 'P001') }}" required maxlength="4"
+                               placeholder="P001"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Cód. Establecimiento MH (Opcional)</label>
+                        <input type="text" name="cod_estable_mh" value="{{ old('cod_estable_mh', $issuer->cod_estable_mh) }}" maxlength="4"
+                               placeholder="DEJAR VACÍO SI ES NULL"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono uppercase">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Cód. Punto Venta MH (Opcional)</label>
+                        <input type="text" name="cod_punto_venta_mh" value="{{ old('cod_punto_venta_mh', $issuer->cod_punto_venta_mh) }}" maxlength="4"
+                               placeholder="DEJAR VACÍO SI ES NULL"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono uppercase">
+                    </div>
+                </div>
+            </div>
+
+            {{-- 3. Ambiente, Credenciales API de Hacienda y Certificado Digital (.crt) --}}
+            <div class="space-y-4">
+                <h2 class="font-semibold text-blue-700 border-b border-slate-200 pb-2">
+                    3. Ambiente, Credenciales API de Hacienda y Certificado Digital (.crt)
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Ambiente Ministerio de Hacienda *</label>
+                        <select name="ambiente" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            @foreach ($ambientes as $cod => $label)
+                                <option value="{{ $cod }}" @selected(old('ambiente', $issuer->ambiente) == $cod)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Usuario API MH (NIT sin guiones)</label>
+                        <input type="text" name="mh_user" value="{{ old('mh_user', $issuer->mh_user) }}"
+                               placeholder="06140302870017"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">
+                            Contraseña API Hacienda (mh_password)
+                            @if ($issuer->mh_password)
+                                <span class="text-xs font-semibold text-emerald-600 ml-1">(Configurada ✓)</span>
+                            @endif
+                        </label>
+                        <input type="password" name="mh_password" autocomplete="new-password"
+                               placeholder="Dejar vacío para mantener la actual"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">
+                            Archivo Certificado Digital (.crt XML de Hacienda)
+                            @if ($issuer->certificado_filename)
+                                <span class="text-xs font-semibold text-emerald-600 ml-1">(Cargado: {{ $issuer->certificado_filename }} ✓)</span>
+                            @endif
+                        </label>
+                        <input type="file" name="certificado_file" accept=".crt,.xml,.cer,.pem"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                        <p class="mt-1 text-xs text-slate-500">
+                            Se guarda de forma privada en <code class="font-mono">storage/app/private/certificates/{NIT}.crt</code> (fuera de Git y fuera de <code class="font-mono">public/</code>).
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">
+                            Contraseña Privada del Certificado (passwordPri)
+                            @if ($issuer->certificado_password)
+                                <span class="text-xs font-semibold text-emerald-600 ml-1">(Configurada ✓)</span>
+                            @endif
+                        </label>
+                        <input type="password" name="certificado_password" autocomplete="new-password"
+                               placeholder="Dejar vacío para mantener la actual"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                </div>
+            </div>
+
+            {{-- 4. Correo Saliente Corporativo (SMTP propio por Emisor - Opcional) --}}
+            <div class="space-y-4">
+                <h2 class="font-semibold text-blue-700 border-b border-slate-200 pb-2">
+                    4. Correo Saliente Corporativo (SMTP propio por Emisor — Opcional)
+                </h2>
+
+                <div class="rounded-lg bg-blue-50 border border-blue-200 px-4 py-2.5 text-xs text-blue-800">
+                    Si configura estos datos, los DTE (PDF + JSON) de esta empresa se enviarán desde su propio correo corporativo. Si se dejan vacíos, el sistema usará el SMTP global del <code class="font-mono">.env</code> como respaldo.
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Servidor SMTP (Host)</label>
+                        <input type="text" name="smtp_host" value="{{ old('smtp_host', $issuer->smtp_host) }}"
+                               placeholder="smtp.hostinger.com"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Puerto SMTP</label>
+                        <input type="number" name="smtp_port" value="{{ old('smtp_port', $issuer->smtp_port) }}"
+                               placeholder="465 o 587"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Cifrado</label>
+                        <select name="smtp_encryption" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option value="">— Seleccionar —</option>
+                            @foreach ($smtpEncryptions as $cod => $label)
+                                <option value="{{ $cod }}" @selected(old('smtp_encryption', $issuer->smtp_encryption) === $cod)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Usuario SMTP (Correo de autenticación)</label>
+                        <input type="text" name="smtp_username" value="{{ old('smtp_username', $issuer->smtp_username) }}"
+                               placeholder="dte@midominio.com"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">
+                            Contraseña SMTP / Clave de Aplicación
+                            @if ($issuer->smtp_password)
+                                <span class="text-xs font-semibold text-emerald-600 ml-1">(Configurada ✓)</span>
+                            @endif
+                        </label>
+                        <input type="password" name="smtp_password" autocomplete="new-password"
+                               placeholder="Dejar vacío para mantener la actual"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Correo Remitente (From Address)</label>
+                        <input type="email" name="smtp_from_address" value="{{ old('smtp_from_address', $issuer->smtp_from_address) }}"
+                               placeholder="dte@midominio.com"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nombre Visible del Remitente (From Name)</label>
+                        <input type="text" name="smtp_from_name" value="{{ old('smtp_from_name', $issuer->smtp_from_name) }}"
+                               placeholder="Mi Empresa, Facturación Electrónica"
+                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 flex justify-end">
+                <button type="submit" class="px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
+                    Guardar Configuración del Emisor
                 </button>
             </div>
         </form>
@@ -124,7 +291,7 @@
         <form method="POST" action="{{ route('settings.password') }}" class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
             @csrf
             @method('PUT')
-            <h2 class="font-semibold text-slate-900 border-b border-slate-100 pb-2">Cambiar Contraseña de Acceso</h2>
+            <h2 class="font-semibold text-slate-900 border-b border-slate-100 pb-2">Cambiar Contraseña de Acceso al Sistema</h2>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
@@ -163,7 +330,7 @@
         Object.entries(list).forEach(([cod, nom]) => {
             const opt = document.createElement('option');
             opt.value = cod;
-            opt.textContent = `${cod} - ${nom}`;
+            opt.textContent = `${cod} — ${nom.toUpperCase()}`;
             if (sel && sel === cod) opt.selected = true;
             munSel.appendChild(opt);
         });
