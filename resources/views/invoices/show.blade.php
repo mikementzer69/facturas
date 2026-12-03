@@ -136,8 +136,8 @@
                         <img src="{{ $logoDataUri }}" alt="Logo Emisor" class="h-12 w-auto object-contain">
                     </div>
                 @endif
-                <div class="text-xs font-bold uppercase tracking-wider text-blue-700">Documento Tributario Electrónico (DTE)</div>
-                <h2 class="text-xl font-bold text-slate-900 mt-1">{{ strtoupper($invoice->tipo_dte_nombre_largo) }}</h2>
+                <div class="text-xs font-bold uppercase tracking-wider text-blue-700">DOCUMENTO TRIBUTARIO ELECTRONICO (DTE)</div>
+                <h2 class="text-xl font-bold text-slate-900 mt-1">{{ str_replace(['Á','É','Í','Ó','Ú'], ['A','E','I','O','U'], mb_strtoupper($invoice->tipo_dte_nombre_largo, 'UTF-8')) }}</h2>
                 <div class="mt-3 text-xs text-slate-600 space-y-1">
                     <div><span class="font-semibold text-slate-800">Código de Generación:</span> <span class="font-mono">{{ $invoice->codigo_generacion }}</span></div>
                     <div><span class="font-semibold text-slate-800">Número de Control:</span> <span class="font-mono">{{ $invoice->numero_control }}</span></div>
@@ -240,10 +240,13 @@
                     @if ($invoice->doc_relacionado_numero)
                         <div><span class="font-semibold text-slate-800">Doc. Relacionado:</span> {{ $invoice->doc_relacionado_tipo }} - {{ $invoice->doc_relacionado_numero }}</div>
                     @endif
-                    @if ($invoice->observaciones)
-                        <div class="pt-1"><span class="font-semibold text-slate-800">Observaciones:</span> {{ $invoice->observaciones }}</div>
-                    @endif
                 </div>
+                @if ($invoice->observaciones)
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                        <div class="text-[10px] font-bold uppercase text-slate-500">Notas / Observaciones</div>
+                        <div class="text-slate-800 mt-1 whitespace-pre-line">{{ $invoice->observaciones }}</div>
+                    </div>
+                @endif
             </div>
 
             <div class="border border-slate-200 rounded-lg p-4 space-y-1.5">

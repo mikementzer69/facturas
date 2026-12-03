@@ -175,15 +175,15 @@
             <table class="w-full text-sm text-left" id="items-table">
                 <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
                     <tr>
-                        <th class="px-2 py-2.5 w-24">Tipo</th>
-                        <th class="px-2 py-2.5 w-28">Unidad</th>
-                        <th class="px-2 py-2.5">Descripción *</th>
-                        <th class="px-2 py-2.5 w-24 text-right">Cant. *</th>
-                        <th class="px-2 py-2.5 w-28 text-right">Precio Unit. *</th>
-                        <th class="px-2 py-2.5 w-24 text-right">Desc. ($)</th>
-                        <th class="px-2 py-2.5 w-28">Venta</th>
-                        <th class="px-2 py-2.5 w-28 text-right">Subtotal</th>
-                        <th class="px-2 py-2.5 w-10"></th>
+                        <th class="px-1.5 py-2.5 w-20">Tipo</th>
+                        <th class="px-1.5 py-2.5 w-24">Unidad</th>
+                        <th class="px-1.5 py-2.5 min-w-[320px]">Descripción *</th>
+                        <th class="px-1.5 py-2.5 w-20 text-right">Cant. *</th>
+                        <th class="px-1.5 py-2.5 w-24 text-right">P. Unit. *</th>
+                        <th class="px-1.5 py-2.5 w-20 text-right">Desc.</th>
+                        <th class="px-1.5 py-2.5 w-24">Venta</th>
+                        <th class="px-1.5 py-2.5 w-24 text-right">Subtotal</th>
+                        <th class="px-1 py-2.5 w-8"></th>
                     </tr>
                 </thead>
                 <tbody id="items-tbody" class="divide-y divide-slate-100"></tbody>
@@ -209,8 +209,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Observaciones (aparecen en el comprobante)</label>
-                    <textarea name="observaciones" rows="3" placeholder="Notas adicionales, referencia de pago, proyecto..."
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Notas / Observaciones (aparecen en la factura y PDF)</label>
+                    <textarea name="observaciones" rows="3" placeholder="Escribe aquí notas para el cliente, número de orden de compra, referencia de pago o detalles del proyecto..."
                               class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-600 outline-none">{{ old('observaciones', $invoice->observaciones ?? '') }}</textarea>
                 </div>
             </div>
@@ -294,10 +294,10 @@
                     ${buildOptions(unidadesMedida, item.uni_medida ?? '59')}
                 </select>
             </td>
-            <td class="px-1.5 py-2">
-                <input type="text" name="items[${idx}][descripcion]" value="${(item.descripcion ?? '').replace(/"/g, '&quot;')}" required
-                       placeholder="Descripción del servicio o producto"
-                       class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs">
+            <td class="px-1.5 py-2 align-top">
+                <textarea name="items[${idx}][descripcion]" rows="2" required
+                          placeholder="Descripción detallada del servicio o producto..."
+                          class="w-full min-w-[300px] rounded border border-slate-300 px-2.5 py-1.5 text-sm leading-snug resize-y focus:border-blue-600 outline-none">${(item.descripcion ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
             </td>
             <td class="px-1.5 py-2">
                 <input type="number" step="0.01" min="0.01" name="items[${idx}][cantidad]" value="${item.cantidad ?? 1}" required

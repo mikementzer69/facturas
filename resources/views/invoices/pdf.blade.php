@@ -38,8 +38,8 @@
                         <img src="{{ $logoDataUri }}" alt="Logo Emisor" style="max-height: 46px; width: auto;">
                     </div>
                 @endif
-                <div class="title-tag">Documento Tributario Electrónico (DTE) · El Salvador</div>
-                <div class="doc-title">{{ strtoupper($invoice->tipo_dte_nombre_largo) }}</div>
+                <div class="title-tag">DOCUMENTO TRIBUTARIO ELECTRONICO (DTE) · EL SALVADOR</div>
+                <div class="doc-title">{{ str_replace(['Á','É','Í','Ó','Ú'], ['A','E','I','O','U'], mb_strtoupper($invoice->tipo_dte_nombre_largo, 'UTF-8')) }}</div>
                 <div><strong>Código de Generación:</strong> <span class="mono">{{ $invoice->codigo_generacion }}</span></div>
                 <div><strong>Número de Control:</strong> <span class="mono">{{ $invoice->numero_control }}</span></div>
                 <div><strong>Sello de Recepción:</strong> <span class="mono">{{ $invoice->sello_recibido ?: 'Pendiente de transmisión MH' }}</span></div>
@@ -146,7 +146,10 @@
                     <div><strong>Doc. Relacionado:</strong> {{ $invoice->doc_relacionado_tipo }} - {{ $invoice->doc_relacionado_numero }}</div>
                 @endif
                 @if ($invoice->observaciones)
-                    <div style="margin-top: 4px;"><strong>Observaciones:</strong> {{ $invoice->observaciones }}</div>
+                    <div class="box" style="margin-top: 8px;">
+                        <div style="font-size: 7.5px; font-weight: bold; text-transform: uppercase; color: #64748b;">Notas / Observaciones</div>
+                        <div style="margin-top: 2px;">{!! nl2br(e($invoice->observaciones)) !!}</div>
+                    </div>
                 @endif
             </td>
             <td style="width: 44%; vertical-align: top;">
