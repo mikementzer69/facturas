@@ -158,13 +158,19 @@ class MhTransmissionService
         $observaciones = is_array($data['observaciones'] ?? null) ? $data['observaciones'] : [];
         $esProcesado = ($estado === 'PROCESADO');
 
-        $invoice->update([
+        $updateData = [
             'estado_mh' => $esProcesado ? 'PROCESADO' : 'RECHAZADO',
             'sello_recibido' => $sello ?: $invoice->sello_recibido,
             'fh_procesamiento' => $fhProcesamiento,
             'observaciones_mh' => $observaciones,
             'respuesta_mh' => $data,
-        ]);
+        ];
+
+        if ($esProcesado && ! in_array($invoice->estado, ['Pagado', 'Anulado'], true)) {
+            $updateData['estado'] = 'Transmitido';
+        }
+
+        $invoice->update($updateData);
 
         return [
             'ok' => $esProcesado,

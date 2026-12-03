@@ -20,7 +20,11 @@ class DashboardController extends Controller
         $totalMes = (clone $facturasMes)->sum('total_pagar');
         $ivaMes = (clone $facturasMes)->sum('total_iva');
         $cantidadMes = (clone $facturasMes)->count();
-        $pendientes = Invoice::where('estado', 'Emitido')->count();
+        $pendientes = Invoice::where('estado', '!=', 'Anulado')
+            ->where(function ($q) {
+                $q->whereNull('estado_mh')->orWhere('estado_mh', '!=', 'PROCESADO');
+            })
+            ->count();
         $totalClientes = Client::count();
 
         $porTipo = Invoice::whereBetween('fec_emi', [$inicioMes, $finMes])

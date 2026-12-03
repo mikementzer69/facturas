@@ -29,9 +29,9 @@
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
-            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendientes de cobro</div>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendientes de transmitir</div>
             <div class="mt-2 text-2xl font-bold text-amber-600">{{ $pendientes }}</div>
-            <div class="mt-1 text-xs text-slate-500">En estado "Emitido"</div>
+            <div class="mt-1 text-xs text-slate-500">Sin sello de Hacienda aún</div>
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
@@ -102,14 +102,7 @@
                                 <td class="px-5 py-3 font-medium text-slate-900">{{ $inv->client->nombre }}</td>
                                 <td class="px-5 py-3 text-right font-semibold">${{ number_format($inv->total_pagar, 2) }}</td>
                                 <td class="px-5 py-3">
-                                    @php
-                                        $badge = match($inv->estado) {
-                                            'Pagado' => 'bg-emerald-100 text-emerald-800',
-                                            'Anulado' => 'bg-rose-100 text-rose-800',
-                                            default => 'bg-amber-100 text-amber-800',
-                                        };
-                                    @endphp
-                                    <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $badge }}">{{ $inv->estado }}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $inv->estado_badge_class }}">{{ $inv->estado_label }}</span>
                                 </td>
                                 <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
                                     <a href="{{ route('invoices.show', $inv) }}" class="text-blue-600 hover:underline font-medium">Ver</a>

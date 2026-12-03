@@ -56,15 +56,8 @@
                 @endif
 
                 <span class="text-slate-300">|</span>
-                <span class="text-slate-500">Interno:</span>
-                @php
-                    $badge = match($invoice->estado) {
-                        'Pagado' => 'bg-emerald-100 text-emerald-800',
-                        'Anulado' => 'bg-rose-100 text-rose-800',
-                        default => 'bg-amber-100 text-amber-800',
-                    };
-                @endphp
-                <span class="px-3 py-1 rounded-full text-xs font-bold {{ $badge }}">{{ $invoice->estado }}</span>
+                <span class="text-slate-500">Estado:</span>
+                <span class="px-3 py-1 rounded-full text-xs font-bold {{ $invoice->estado_badge_class }}">{{ $invoice->estado_label }}</span>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -84,7 +77,7 @@
                     </button>
                 </form>
 
-                @foreach (['Emitido', 'Pagado', 'Anulado'] as $est)
+                @foreach (['Pagado', 'Anulado'] as $est)
                     @if ($invoice->estado !== $est)
                         <form method="POST" action="{{ route('invoices.status', $invoice) }}">
                             @csrf

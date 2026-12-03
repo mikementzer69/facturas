@@ -25,8 +25,8 @@
 
             <select name="estado" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 outline-none">
                 <option value="">Todos los estados</option>
-                @foreach (['Emitido', 'Pagado', 'Anulado'] as $est)
-                    <option value="{{ $est }}" @selected(($filters['estado'] ?? '') === $est)>{{ $est }}</option>
+                @foreach (['Pendiente' => 'Pendiente de transmitir', 'Transmitido' => 'Transmitido', 'Pagado' => 'Pagado', 'Anulado' => 'Anulado'] as $val => $lbl)
+                    <option value="{{ $val }}" @selected(($filters['estado'] ?? '') === $val)>{{ $lbl }}</option>
                 @endforeach
             </select>
 
@@ -91,14 +91,7 @@
                                     <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $mhCls }}">{{ $mhEst }}</span>
                                 </td>
                                 <td class="px-4 py-3">
-                                    @php
-                                        $badge = match($inv->estado) {
-                                            'Pagado' => 'bg-emerald-100 text-emerald-800',
-                                            'Anulado' => 'bg-rose-100 text-rose-800',
-                                            default => 'bg-amber-100 text-amber-800',
-                                        };
-                                    @endphp
-                                    <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $badge }}">{{ $inv->estado }}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $inv->estado_badge_class }}">{{ $inv->estado_label }}</span>
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
                                     <a href="{{ route('invoices.show', $inv) }}" class="text-blue-600 hover:underline font-medium">Ver</a>

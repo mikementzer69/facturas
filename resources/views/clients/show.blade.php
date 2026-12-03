@@ -58,7 +58,9 @@
                                     <td class="px-4 py-3">{{ $inv->tipo_dte }} · {{ $inv->tipo_dte_nombre }}</td>
                                     <td class="px-4 py-3 font-mono text-xs">{{ $inv->numero_control }}</td>
                                     <td class="px-4 py-3 text-right font-semibold">${{ number_format($inv->total_pagar, 2) }}</td>
-                                    <td class="px-4 py-3">{{ $inv->estado }}</td>
+                                    <td class="px-4 py-3">
+                                        <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $inv->estado_badge_class }}">{{ $inv->estado_label }}</span>
+                                    </td>
                                     <td class="px-4 py-3 text-right space-x-2">
                                         <a href="{{ route('invoices.show', $inv) }}" class="text-blue-600 hover:underline">Abrir</a>
                                         <a href="{{ route('invoices.pdf', $inv) }}" class="text-slate-600 hover:underline">PDF</a>

@@ -121,7 +121,7 @@ class InvoiceController extends Controller
                 'doc_relacionado_fecha' => ($validated['doc_relacionado_fecha'] ?? null) ?: null,
                 'condicion_operacion' => $validated['condicion_operacion'],
                 'forma_pago' => $validated['forma_pago'],
-                'estado' => $validated['estado'],
+                'estado' => ! empty($validated['sello_recibido']) ? 'Transmitido' : ($validated['estado'] ?? 'Pendiente'),
                 'estado_mh' => ! empty($validated['sello_recibido']) ? 'PROCESADO' : 'PENDIENTE',
                 'observaciones' => ($validated['observaciones'] ?? null) ?: null,
             ], $calculo['resumen']));
@@ -236,12 +236,12 @@ class InvoiceController extends Controller
     public function updateStatus(Request $request, Invoice $invoice): RedirectResponse
     {
         $request->validate([
-            'estado' => ['required', 'in:Emitido,Pagado,Anulado'],
+            'estado' => ['required', 'in:Pendiente,Transmitido,Emitido,Pagado,Anulado'],
         ]);
 
         $invoice->update(['estado' => $request->estado]);
 
-        return back()->with('success', "Estado del comprobante actualizado a \"{$request->estado}\".");
+        return back()->with('success', "Estado del comprobante actualizado a \"{$invoice->fresh()->estado_label}\".");
     }
 
     public function transmit(Invoice $invoice, MhTransmissionService $transmission): RedirectResponse
@@ -345,7 +345,7 @@ class InvoiceController extends Controller
             'doc_relacionado_fecha' => ['nullable', 'date'],
             'condicion_operacion' => ['required', 'in:1,2,3'],
             'forma_pago' => ['required', 'in:' . implode(',', array_keys(ElSalvadorCatalogs::formasPago()))],
-            'estado' => ['required', 'in:Emitido,Pagado,Anulado'],
+            'estado' => ['required', 'in:Pendiente,Transmitido,Emitido,Pagado,Anulado'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.descripcion' => ['required', 'string', 'max:1000'],

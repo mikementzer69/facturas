@@ -130,11 +130,16 @@
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1">Estado Interno *</label>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Estado *</label>
+                @php
+                    $estadoForm = old('estado', $invoice->estado ?? 'Pendiente');
+                    if ($estadoForm === 'Emitido') $estadoForm = 'Pendiente';
+                @endphp
                 <select name="estado" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 outline-none">
-                    @foreach (['Emitido', 'Pagado', 'Anulado'] as $est)
-                        <option value="{{ $est }}" @selected(old('estado', $invoice->estado ?? 'Emitido') === $est)>{{ $est }}</option>
-                    @endforeach
+                    <option value="Pendiente" @selected($estadoForm === 'Pendiente')>Pendiente de transmitir</option>
+                    <option value="Transmitido" @selected($estadoForm === 'Transmitido')>Transmitido</option>
+                    <option value="Pagado" @selected($estadoForm === 'Pagado')>Pagado</option>
+                    <option value="Anulado" @selected($estadoForm === 'Anulado')>Anulado</option>
                 </select>
             </div>
         </div>

@@ -109,4 +109,32 @@ class Invoice extends Model
     {
         return ElSalvadorCatalogs::formasPago()[$this->forma_pago] ?? $this->forma_pago;
     }
+
+    public function getEstadoLabelAttribute(): string
+    {
+        if ($this->estado === 'Anulado') {
+            return 'Anulado';
+        }
+        if ($this->estado === 'Pagado') {
+            return 'Pagado';
+        }
+        if ($this->estado_mh === 'PROCESADO' || $this->estado === 'Transmitido') {
+            return 'Transmitido';
+        }
+        if ($this->estado_mh === 'RECHAZADO') {
+            return 'Rechazado MH';
+        }
+
+        return 'Pendiente de transmitir';
+    }
+
+    public function getEstadoBadgeClassAttribute(): string
+    {
+        return match ($this->estado_label) {
+            'Transmitido' => 'bg-blue-100 text-blue-800',
+            'Pagado' => 'bg-emerald-100 text-emerald-800',
+            'Anulado', 'Rechazado MH' => 'bg-rose-100 text-rose-800',
+            default => 'bg-amber-100 text-amber-800',
+        };
+    }
 }
