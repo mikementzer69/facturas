@@ -25,7 +25,7 @@
         $initialItems = [[
             'tipo_item' => 2,
             'codigo' => '',
-            'uni_medida' => '59',
+            'uni_medida' => '99',
             'descripcion' => '',
             'cantidad' => 1,
             'precio_uni' => 0,
@@ -296,7 +296,7 @@
             </td>
             <td class="px-1.5 py-2">
                 <select name="items[${idx}][uni_medida]" class="w-full rounded border border-slate-300 px-2 py-1.5 text-xs">
-                    ${buildOptions(unidadesMedida, item.uni_medida ?? '59')}
+                    ${buildOptions(unidadesMedida, item.uni_medida ?? ((item.tipo_item ?? 2) == 2 ? '99' : '59'))}
                 </select>
             </td>
             <td class="px-1.5 py-2 align-top">
@@ -331,6 +331,12 @@
         tbody.appendChild(tr);
 
         tr.querySelectorAll('.calc-field').forEach(el => el.addEventListener('input', recalculate));
+        tr.querySelector('[name*="[tipo_item]"]')?.addEventListener('change', function () {
+            const uniSel = tr.querySelector('[name*="[uni_medida]"]');
+            if (!uniSel) return;
+            if (this.value === '2') uniSel.value = '99';
+            else if (this.value === '1' && uniSel.value === '99') uniSel.value = '59';
+        });
         tr.querySelector('.remove-row').addEventListener('click', () => {
             if (tbody.querySelectorAll('.item-row').length > 1) {
                 tr.remove();

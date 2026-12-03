@@ -104,8 +104,10 @@ class ElSalvadorCatalogs
             '03' => 'Tarjeta Crédito',
             '04' => 'Cheque',
             '05' => 'Transferencia / Depósito Bancario',
-            '08' => 'Dinero electrónico',
-            '99' => 'Otros',
+            '06' => 'Giro bancario',
+            '08' => 'Monedero electrónico',
+            '09' => 'Dinero electrónico',
+            '99' => 'Saldo a favor',
         ];
     }
 
