@@ -172,7 +172,7 @@
                 @endif
                 <div><span class="font-semibold">NIT:</span> <span class="font-mono">{{ $issuer->nit }}</span> · <span class="font-semibold">NRC:</span> <span class="font-mono">{{ $issuer->nrc ?: 'N/A' }}</span></div>
                 <div><span class="font-semibold">Actividad:</span> {{ $issuer->cod_actividad }} - {{ $issuer->desc_actividad }}</div>
-                <div><span class="font-semibold">Dirección:</span> {{ $issuer->complemento_direccion }}, {{ \App\Services\ElSalvadorCatalogs::nombreMunicipio($issuer->departamento, $issuer->municipio) }}, {{ \App\Services\ElSalvadorCatalogs::nombreDepartamento($issuer->departamento) }}</div>
+                <div><span class="font-semibold">Dirección:</span> {{ $issuer->complemento_direccion }}, {{ \App\Services\ElSalvadorCatalogs::nombreDistrito($issuer->departamento, $issuer->municipio, $issuer->distrito) }}, {{ \App\Services\ElSalvadorCatalogs::nombreMunicipio($issuer->departamento, $issuer->municipio) }}, {{ \App\Services\ElSalvadorCatalogs::nombreDepartamento($issuer->departamento) }}</div>
                 @if ($issuer->telefono || $issuer->correo)
                     <div><span class="font-semibold">Contacto:</span> {{ $issuer->telefono }} {{ $issuer->correo ? '· ' . $issuer->correo : '' }}</div>
                 @endif

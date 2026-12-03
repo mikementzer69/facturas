@@ -21,6 +21,7 @@ class SettingController extends Controller
             'tiposEstablecimiento' => ElSalvadorCatalogs::tiposEstablecimiento(),
             'departamentos' => ElSalvadorCatalogs::departamentos(),
             'municipios' => ElSalvadorCatalogs::municipios(),
+            'territorioV2' => \App\Services\CatalogoTerritorialV2::paraFrontend(),
             'actividades' => ElSalvadorCatalogs::actividadesEconomicas(),
             'ambientes' => [
                 '00' => '00 — Pruebas (apitest.dtes.mh.gob.sv)',
@@ -46,6 +47,7 @@ class SettingController extends Controller
             'tipo_establecimiento' => ['required', 'string', 'in:' . implode(',', array_keys(ElSalvadorCatalogs::tiposEstablecimiento()))],
             'departamento' => ['required', 'string', 'in:' . implode(',', array_keys(ElSalvadorCatalogs::departamentos()))],
             'municipio' => ['required', 'string', 'max:4'],
+            'distrito' => ['nullable', 'string', 'max:4'],
             'complemento_direccion' => ['required', 'string', 'max:200'],
             'telefono' => ['required', 'string', 'max:30'],
             'correo' => ['required', 'email', 'max:100'],

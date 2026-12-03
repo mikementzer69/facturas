@@ -18,6 +18,7 @@ class Client extends Model
         'desc_actividad',
         'departamento',
         'municipio',
+        'distrito',
         'complemento_direccion',
         'telefono',
         'correo',
@@ -36,10 +37,18 @@ class Client extends Model
 
     public function getDireccionCompletaAttribute(): string
     {
+        $res = \App\Services\CatalogoTerritorialV2::resolverDireccion(
+            $this->departamento,
+            $this->municipio,
+            $this->distrito,
+            $this->complemento_direccion
+        );
+
         $partes = array_filter([
             $this->complemento_direccion,
-            ElSalvadorCatalogs::nombreMunicipio($this->departamento, $this->municipio),
-            ElSalvadorCatalogs::nombreDepartamento($this->departamento),
+            \App\Services\CatalogoTerritorialV2::nombreDistrito($res['departamento'], $res['municipio'], $res['distrito']),
+            \App\Services\CatalogoTerritorialV2::nombreMunicipio($res['departamento'], $res['municipio']),
+            \App\Services\CatalogoTerritorialV2::nombreDepartamento($res['departamento']),
         ]);
 
         return implode(', ', $partes);

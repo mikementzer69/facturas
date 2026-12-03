@@ -1,7 +1,14 @@
 @php
     $isEdit = isset($client);
-    $selectedDepto = old('departamento', $client->departamento ?? '06');
-    $selectedMun = old('municipio', $client->municipio ?? '14');
+    $dirResuelta = \App\Services\CatalogoTerritorialV2::resolverDireccion(
+        old('departamento', $client->departamento ?? '06'),
+        old('municipio', $client->municipio ?? '23'),
+        old('distrito', $client->distrito ?? null),
+        old('complemento_direccion', $client->complemento_direccion ?? null)
+    );
+    $selectedDepto = $dirResuelta['departamento'];
+    $selectedMun = $dirResuelta['municipio'];
+    $selectedDist = $dirResuelta['distrito'];
 @endphp
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -60,18 +67,25 @@
         </div>
     </div>
 
-    <div>
-        <label class="block text-sm font-medium text-slate-700 mb-1">Departamento *</label>
-        <select id="departamento" name="departamento" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 outline-none">
-            @foreach ($departamentos as $cod => $nombre)
-                <option value="{{ $cod }}" @selected($selectedDepto == $cod)>{{ $cod }} - {{ $nombre }}</option>
-            @endforeach
-        </select>
-    </div>
+    <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Departamento (CAT-012) *</label>
+            <select id="departamento" name="departamento" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 outline-none">
+                @foreach ($departamentos as $cod => $nombre)
+                    <option value="{{ $cod }}" @selected($selectedDepto == $cod)>{{ $cod }} - {{ $nombre }}</option>
+                @endforeach
+            </select>
+        </div>
 
-    <div>
-        <label class="block text-sm font-medium text-slate-700 mb-1">Municipio *</label>
-        <select id="municipio" name="municipio" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 outline-none"></select>
+        <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Municipio (CAT-013) *</label>
+            <select id="municipio" name="municipio" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 outline-none"></select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Distrito (CAT-008) *</label>
+            <select id="distrito" name="distrito" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 outline-none"></select>
+        </div>
     </div>
 
     <div class="md:col-span-2">
@@ -103,25 +117,44 @@
 
 @push('scripts')
 <script>
-    const municipiosPorDepto = @json($municipios);
+    const territorioV2 = @json($territorioV2);
     const deptoSelect = document.getElementById('departamento');
     const munSelect = document.getElementById('municipio');
+    const distSelect = document.getElementById('distrito');
     const initialMun = @json($selectedMun);
+    const initialDist = @json($selectedDist);
 
-    function renderMunicipios(depto, selected = null) {
-        const list = municipiosPorDepto[depto] || {};
-        munSelect.innerHTML = '';
-        Object.entries(list).forEach(([cod, nombre]) => {
+    function renderDistritos(deptoCod, munCod, selectedDist = null) {
+        const deptoObj = territorioV2.find(d => d.codigo === deptoCod);
+        const munObj = deptoObj?.municipios.find(m => m.codigo === munCod);
+        const dists = munObj?.distritos || [];
+        distSelect.innerHTML = '';
+        dists.forEach(dist => {
             const opt = document.createElement('option');
-            opt.value = cod;
-            opt.textContent = `${cod} - ${nombre}`;
-            if (selected && selected === cod) opt.selected = true;
-            munSelect.appendChild(opt);
+            opt.value = dist.codigo;
+            opt.textContent = `${dist.codigo} - ${dist.nombre}`;
+            if (selectedDist && selectedDist === dist.codigo) opt.selected = true;
+            distSelect.appendChild(opt);
         });
     }
 
-    renderMunicipios(deptoSelect.value, initialMun);
+    function renderMunicipios(deptoCod, selectedMun = null, selectedDist = null) {
+        const deptoObj = territorioV2.find(d => d.codigo === deptoCod);
+        const munis = deptoObj?.municipios || [];
+        munSelect.innerHTML = '';
+        munis.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.codigo;
+            opt.textContent = `${m.codigo} - ${m.nombre}`;
+            if (selectedMun && selectedMun === m.codigo) opt.selected = true;
+            munSelect.appendChild(opt);
+        });
+        renderDistritos(deptoCod, munSelect.value, selectedDist);
+    }
+
+    renderMunicipios(deptoSelect.value, initialMun, initialDist);
     deptoSelect.addEventListener('change', () => renderMunicipios(deptoSelect.value));
+    munSelect.addEventListener('change', () => renderDistritos(deptoSelect.value, munSelect.value));
 
     const actividadesCat019 = @json($actividades);
     const actSearch = document.getElementById('actividad-search');

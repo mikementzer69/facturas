@@ -68,7 +68,7 @@
                     @endif
                     <div><strong>NIT:</strong> {{ $issuer->nit }} &nbsp;|&nbsp; <strong>NRC:</strong> {{ $issuer->nrc ?: 'N/A' }}</div>
                     <div><strong>Actividad:</strong> {{ $issuer->cod_actividad }} - {{ $issuer->desc_actividad }}</div>
-                    <div><strong>Dirección:</strong> {{ $issuer->complemento_direccion }}, {{ \App\Services\ElSalvadorCatalogs::nombreMunicipio($issuer->departamento, $issuer->municipio) }}, {{ \App\Services\ElSalvadorCatalogs::nombreDepartamento($issuer->departamento) }}</div>
+                    <div><strong>Dirección:</strong> {{ $issuer->complemento_direccion }}, {{ \App\Services\ElSalvadorCatalogs::nombreDistrito($issuer->departamento, $issuer->municipio, $issuer->distrito) }}, {{ \App\Services\ElSalvadorCatalogs::nombreMunicipio($issuer->departamento, $issuer->municipio) }}, {{ \App\Services\ElSalvadorCatalogs::nombreDepartamento($issuer->departamento) }}</div>
                     @if ($issuer->telefono || $issuer->correo)
                         <div><strong>Tel:</strong> {{ $issuer->telefono ?: '—' }} &nbsp;|&nbsp; <strong>Correo:</strong> {{ $issuer->correo ?: '—' }}</div>
                     @endif

@@ -104,17 +104,25 @@
             </div>
 
             {{-- 2. Ubicación, Contacto y Códigos de Establecimiento --}}
+            @php
+                $emisorDir = \App\Services\CatalogoTerritorialV2::resolverDireccion(
+                    old('departamento', $issuer->departamento),
+                    old('municipio', $issuer->municipio),
+                    old('distrito', $issuer->distrito),
+                    old('complemento_direccion', $issuer->complemento_direccion)
+                );
+            @endphp
             <div class="space-y-4">
                 <h2 class="font-semibold text-blue-700 border-b border-slate-200 pb-2">
                     2. Ubicación, Contacto y Códigos de Establecimiento
                 </h2>
 
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">Departamento (CAT-012) *</label>
                         <select id="emisor_departamento" name="departamento" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                             @foreach ($departamentos as $cod => $nombre)
-                                <option value="{{ $cod }}" @selected(old('departamento', $issuer->departamento) == $cod)>{{ $cod }} — {{ strtoupper($nombre) }}</option>
+                                <option value="{{ $cod }}" @selected($emisorDir['departamento'] == $cod)>{{ $cod }} — {{ strtoupper($nombre) }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -124,6 +132,13 @@
                         <select id="emisor_municipio" name="municipio" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
                     </div>
 
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Distrito (CAT-008) *</label>
+                        <select id="emisor_distrito" name="distrito" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">Teléfono *</label>
                         <input type="text" name="telefono" value="{{ old('telefono', $issuer->telefono) }}" required
@@ -138,7 +153,7 @@
                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     </div>
 
-                    <div class="md:col-span-4">
+                    <div class="md:col-span-2">
                         <label class="block text-sm font-medium text-slate-700 mb-1">Dirección Complemento *</label>
                         <input type="text" name="complemento_direccion" value="{{ old('complemento_direccion', $issuer->complemento_direccion) }}" required
                                placeholder="Calle, colonia, número de local, distrito..."
@@ -362,25 +377,44 @@
 
 @push('scripts')
 <script>
-    const municipios = @json($municipios);
+    const territorioEmisor = @json($territorioV2);
     const deptoSel = document.getElementById('emisor_departamento');
     const munSel = document.getElementById('emisor_municipio');
-    const initialMun = @json(old('municipio', $issuer->municipio));
+    const distSel = document.getElementById('emisor_distrito');
+    const initialMun = @json($emisorDir['municipio']);
+    const initialDist = @json($emisorDir['distrito']);
 
-    function loadMuns(d, sel = null) {
-        const list = municipios[d] || {};
-        munSel.innerHTML = '';
-        Object.entries(list).forEach(([cod, nom]) => {
+    function loadEmDists(dCod, mCod, selDist = null) {
+        const dObj = territorioEmisor.find(d => d.codigo === dCod);
+        const mObj = dObj?.municipios.find(m => m.codigo === mCod);
+        const dists = mObj?.distritos || [];
+        distSel.innerHTML = '';
+        dists.forEach(dist => {
             const opt = document.createElement('option');
-            opt.value = cod;
-            opt.textContent = `${cod} — ${nom.toUpperCase()}`;
-            if (sel && sel === cod) opt.selected = true;
-            munSel.appendChild(opt);
+            opt.value = dist.codigo;
+            opt.textContent = `${dist.codigo} — ${dist.nombre.toUpperCase()}`;
+            if (selDist && selDist === dist.codigo) opt.selected = true;
+            distSel.appendChild(opt);
         });
     }
 
-    loadMuns(deptoSel.value, initialMun);
+    function loadMuns(dCod, selMun = null, selDist = null) {
+        const dObj = territorioEmisor.find(d => d.codigo === dCod);
+        const munis = dObj?.municipios || [];
+        munSel.innerHTML = '';
+        munis.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.codigo;
+            opt.textContent = `${m.codigo} — ${m.nombre.toUpperCase()}`;
+            if (selMun && selMun === m.codigo) opt.selected = true;
+            munSel.appendChild(opt);
+        });
+        loadEmDists(dCod, munSel.value, selDist);
+    }
+
+    loadMuns(deptoSel.value, initialMun, initialDist);
     deptoSel.addEventListener('change', () => loadMuns(deptoSel.value));
+    munSel.addEventListener('change', () => loadEmDists(deptoSel.value, munSel.value));
 
     const emisorActividades = @json($actividades);
     const emSearch = document.getElementById('emisor-actividad-search');

@@ -16,6 +16,7 @@ class IssuerSetting extends Model
         'tipo_establecimiento',
         'departamento',
         'municipio',
+        'distrito',
         'complemento_direccion',
         'telefono',
         'correo',

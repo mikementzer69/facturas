@@ -94,6 +94,7 @@ class ClientController extends Controller
             'desc_actividad' => ['nullable', 'string', 'max:150'],
             'departamento' => ['required', 'string', 'in:' . implode(',', array_keys(ElSalvadorCatalogs::departamentos()))],
             'municipio' => ['required', 'string', 'max:4'],
+            'distrito' => ['nullable', 'string', 'max:4'],
             'complemento_direccion' => ['nullable', 'string', 'max:200'],
             'telefono' => ['nullable', 'string', 'max:30'],
             'correo' => ['nullable', 'email', 'max:100'],
@@ -111,6 +112,7 @@ class ClientController extends Controller
             'tiposDocumento' => ElSalvadorCatalogs::tiposDocumento(),
             'departamentos' => ElSalvadorCatalogs::departamentos(),
             'municipios' => ElSalvadorCatalogs::municipios(),
+            'territorioV2' => \App\Services\CatalogoTerritorialV2::paraFrontend(),
             'actividades' => ElSalvadorCatalogs::actividadesFrecuentes(),
         ];
     }
