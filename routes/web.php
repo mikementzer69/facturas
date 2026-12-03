@@ -37,6 +37,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/comprobantes/{invoice}/consultar-mh', [InvoiceController::class, 'consultMh'])
         ->name('invoices.consult-mh');
 
+    Route::post('/comprobantes/{invoice}/enviar-correo', [InvoiceController::class, 'sendEmail'])
+        ->name('invoices.send-email');
+
     Route::get('/comprobantes/{invoice}/pdf', [InvoiceController::class, 'pdf'])
         ->name('invoices.pdf');
 

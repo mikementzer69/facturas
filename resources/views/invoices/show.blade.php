@@ -24,6 +24,9 @@
     <a href="{{ route('invoices.json', $invoice) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
         Descargar JSON
     </a>
+    <button type="button" id="toggle-email-box" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
+        Enviar Correo
+    </button>
     <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
         WhatsApp
     </a>
@@ -117,6 +120,19 @@
                 @endif
             </div>
         @endif
+
+        {{-- Panel rápido para enviar PDF + JSON por correo --}}
+        <form id="email-send-box" method="POST" action="{{ route('invoices.send-email', $invoice) }}"
+              class="hidden pt-3 border-t border-slate-200 flex flex-wrap items-center gap-3">
+            @csrf
+            <label for="destinatario_email" class="text-xs font-semibold text-slate-700">Enviar PDF + JSON a:</label>
+            <input id="destinatario_email" type="email" name="email" value="{{ old('email', $invoice->client->correo) }}" required
+                   placeholder="correo@cliente.com"
+                   class="flex-1 min-w-[240px] rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-blue-600 outline-none">
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+                Enviar Ahora (PDF + JSON)
+            </button>
+        </form>
     </div>
 
     {{-- Representación Gráfica DTE --}}
@@ -265,3 +281,15 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.getElementById('toggle-email-box')?.addEventListener('click', function () {
+        const box = document.getElementById('email-send-box');
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) {
+            document.getElementById('destinatario_email')?.focus();
+        }
+    });
+</script>
+@endpush

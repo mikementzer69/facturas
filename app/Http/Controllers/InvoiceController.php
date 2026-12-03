@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\IssuerSetting;
 use App\Services\DteService;
 use App\Services\ElSalvadorCatalogs;
+use App\Services\Mh\DteMailService;
 use App\Services\Mh\MhTransmissionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -278,6 +279,24 @@ class InvoiceController extends Controller
             return back()->with('success', "Consulta Hacienda: Estado [{$estado}] · Sello: {$sello}");
         } catch (\Throwable $e) {
             return back()->with('error', 'Error consultando en Hacienda: ' . $e->getMessage());
+        }
+    }
+
+    public function sendEmail(Request $request, Invoice $invoice, DteMailService $mailService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:150'],
+        ], [
+            'email.required' => 'Ingresa el correo electrónico del destinatario.',
+            'email.email' => 'Ingresa un correo electrónico válido.',
+        ]);
+
+        try {
+            $mailService->enviarComprobante($invoice, $validated['email']);
+
+            return back()->with('success', "Comprobante (PDF + JSON) enviado correctamente a {$validated['email']}.");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'No se pudo enviar el correo: ' . $e->getMessage());
         }
     }
 
