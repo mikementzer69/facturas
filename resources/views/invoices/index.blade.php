@@ -58,6 +58,7 @@
                             <th class="px-4 py-3">Cliente</th>
                             <th class="px-4 py-3 text-right">IVA 13%</th>
                             <th class="px-4 py-3 text-right">Total Pagar</th>
+                            <th class="px-4 py-3">Hacienda (MH)</th>
                             <th class="px-4 py-3">Estado</th>
                             <th class="px-4 py-3 text-right">Acciones</th>
                         </tr>
@@ -77,6 +78,18 @@
                                 <td class="px-4 py-3 font-medium text-slate-900">{{ $inv->client->nombre }}</td>
                                 <td class="px-4 py-3 text-right text-slate-600">${{ number_format($inv->total_iva, 2) }}</td>
                                 <td class="px-4 py-3 text-right font-semibold text-slate-900">${{ number_format($inv->total_pagar, 2) }}</td>
+                                <td class="px-4 py-3">
+                                    @php
+                                        $mhEst = $inv->estado_mh ?: 'PENDIENTE';
+                                        $mhCls = match($mhEst) {
+                                            'PROCESADO' => 'bg-emerald-100 text-emerald-800',
+                                            'RECHAZADO' => 'bg-rose-100 text-rose-800',
+                                            'CONTINGENCIA' => 'bg-orange-100 text-orange-800',
+                                            default => 'bg-slate-100 text-slate-600',
+                                        };
+                                    @endphp
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $mhCls }}">{{ $mhEst }}</span>
+                                </td>
                                 <td class="px-4 py-3">
                                     @php
                                         $badge = match($inv->estado) {

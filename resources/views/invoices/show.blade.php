@@ -20,42 +20,94 @@
 @endsection
 
 @section('content')
-    {{-- Barra de estado rápida (no imprimir) --}}
-    <div class="no-print mb-5 bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 text-sm">
-            <span class="text-slate-500">Estado actual:</span>
-            @php
-                $badge = match($invoice->estado) {
-                    'Pagado' => 'bg-emerald-100 text-emerald-800',
-                    'Anulado' => 'bg-rose-100 text-rose-800',
-                    default => 'bg-amber-100 text-amber-800',
-                };
-            @endphp
-            <span class="px-3 py-1 rounded-full text-xs font-bold {{ $badge }}">{{ $invoice->estado }}</span>
-        </div>
+    {{-- Barra de estado MH e interno (no imprimir) --}}
+    <div class="no-print mb-5 bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+                <span class="text-slate-500">Hacienda (MH):</span>
+                @php
+                    $mhEstado = $invoice->estado_mh ?: 'PENDIENTE';
+                    $mhBadge = match($mhEstado) {
+                        'PROCESADO' => 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+                        'RECHAZADO' => 'bg-rose-100 text-rose-800 border border-rose-300',
+                        'CONTINGENCIA' => 'bg-orange-100 text-orange-800 border border-orange-300',
+                        default => 'bg-slate-100 text-slate-700 border border-slate-300',
+                    };
+                @endphp
+                <span class="px-3 py-1 rounded-full text-xs font-bold {{ $mhBadge }}">{{ $mhEstado }}</span>
+                @if ($invoice->fh_procesamiento)
+                    <span class="text-xs text-slate-500">({{ $invoice->fh_procesamiento }})</span>
+                @endif
 
-        <div class="flex flex-wrap items-center gap-2">
-            @foreach (['Emitido', 'Pagado', 'Anulado'] as $est)
-                @if ($invoice->estado !== $est)
-                    <form method="POST" action="{{ route('invoices.status', $invoice) }}">
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-500">Interno:</span>
+                @php
+                    $badge = match($invoice->estado) {
+                        'Pagado' => 'bg-emerald-100 text-emerald-800',
+                        'Anulado' => 'bg-rose-100 text-rose-800',
+                        default => 'bg-amber-100 text-amber-800',
+                    };
+                @endphp
+                <span class="px-3 py-1 rounded-full text-xs font-bold {{ $badge }}">{{ $invoice->estado }}</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($mhEstado !== 'PROCESADO')
+                    <form method="POST" action="{{ route('invoices.transmit', $invoice) }}">
                         @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="estado" value="{{ $est }}">
-                        <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-                            Marcar como {{ $est }}
+                        <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                            {{ $mhEstado === 'RECHAZADO' ? 'Reintentar Transmisión a Hacienda' : 'Transmitir a Hacienda' }}
                         </button>
                     </form>
                 @endif
-            @endforeach
 
-            <form method="POST" action="{{ route('invoices.destroy', $invoice) }}" onsubmit="return confirm('¿Eliminar permanentemente este comprobante?');">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer">
-                    Eliminar
-                </button>
-            </form>
+                <form method="POST" action="{{ route('invoices.consult-mh', $invoice) }}">
+                    @csrf
+                    <button type="submit" class="px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold cursor-pointer">
+                        Consultar en Hacienda
+                    </button>
+                </form>
+
+                @foreach (['Emitido', 'Pagado', 'Anulado'] as $est)
+                    @if ($invoice->estado !== $est)
+                        <form method="POST" action="{{ route('invoices.status', $invoice) }}">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="estado" value="{{ $est }}">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                                Marcar {{ $est }}
+                            </button>
+                        </form>
+                    @endif
+                @endforeach
+
+                <form method="POST" action="{{ route('invoices.destroy', $invoice) }}" onsubmit="return confirm('¿Eliminar permanentemente este comprobante?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer">
+                        Eliminar
+                    </button>
+                </form>
+            </div>
         </div>
+
+        @if ($mhEstado === 'RECHAZADO' || (! empty($invoice->observaciones_mh) && is_array($invoice->observaciones_mh)))
+            <div class="rounded-lg {{ $mhEstado === 'RECHAZADO' ? 'bg-rose-50 border border-rose-200 text-rose-800' : 'bg-amber-50 border border-amber-200 text-amber-800' }} p-3 text-xs space-y-1">
+                <div class="font-bold">
+                    Respuesta Ministerio de Hacienda: {{ $invoice->respuesta_mh['descripcionMsg'] ?? $mhEstado }}
+                    @if (! empty($invoice->respuesta_mh['codigoMsg']))
+                        (Código {{ $invoice->respuesta_mh['codigoMsg'] }})
+                    @endif
+                </div>
+                @if (! empty($invoice->observaciones_mh))
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach ($invoice->observaciones_mh as $obs)
+                            <li>{{ is_string($obs) ? $obs : json_encode($obs, JSON_UNESCAPED_UNICODE) }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @endif
     </div>
 
     {{-- Representación Gráfica DTE --}}

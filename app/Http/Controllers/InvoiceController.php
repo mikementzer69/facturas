@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\IssuerSetting;
 use App\Services\DteService;
 use App\Services\ElSalvadorCatalogs;
+use App\Services\Mh\MhTransmissionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -82,7 +83,7 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, MhTransmissionService $transmission): RedirectResponse
     {
         $validated = $this->validateInvoice($request);
         $client = Client::findOrFail($validated['client_id']);
@@ -121,6 +122,7 @@ class InvoiceController extends Controller
                 'condicion_operacion' => $validated['condicion_operacion'],
                 'forma_pago' => $validated['forma_pago'],
                 'estado' => $validated['estado'],
+                'estado_mh' => ! empty($validated['sello_recibido']) ? 'PROCESADO' : 'PENDIENTE',
                 'observaciones' => ($validated['observaciones'] ?? null) ?: null,
             ], $calculo['resumen']));
 
@@ -131,9 +133,30 @@ class InvoiceController extends Controller
             return $invoice;
         });
 
+        if ($request->boolean('transmitir_mh')) {
+            try {
+                $resultado = $transmission->firmarYTransmitir($invoice, $issuer);
+                if ($resultado['ok'] ?? false) {
+                    return redirect()
+                        ->route('invoices.show', $invoice)
+                        ->with('success', "DTE {$invoice->numero_control} TRANSMITIDO y PROCESADO por Hacienda. Sello: {$resultado['selloRecibido']}");
+                }
+
+                $obs = ! empty($resultado['observaciones']) ? ' — ' . implode(' | ', $resultado['observaciones']) : '';
+
+                return redirect()
+                    ->route('invoices.show', $invoice)
+                    ->with('error', "Comprobante guardado, pero Hacienda respondió [{$resultado['estado']}]: {$resultado['descripcionMsg']}{$obs}");
+            } catch (\Throwable $e) {
+                return redirect()
+                    ->route('invoices.show', $invoice)
+                    ->with('error', "Comprobante guardado como PENDIENTE, pero no se pudo enviar a Hacienda: {$e->getMessage()}");
+            }
+        }
+
         return redirect()
             ->route('invoices.show', $invoice)
-            ->with('success', "Comprobante {$invoice->numero_control} registrado correctamente.");
+            ->with('success', "Comprobante {$invoice->numero_control} guardado localmente (PENDIENTE de transmisión a Hacienda).");
     }
 
     public function show(Invoice $invoice): View
@@ -218,6 +241,43 @@ class InvoiceController extends Controller
         $invoice->update(['estado' => $request->estado]);
 
         return back()->with('success', "Estado del comprobante actualizado a \"{$request->estado}\".");
+    }
+
+    public function transmit(Invoice $invoice, MhTransmissionService $transmission): RedirectResponse
+    {
+        if ($invoice->estado_mh === 'PROCESADO' && ! empty($invoice->sello_recibido)) {
+            return back()->with('success', "Este comprobante ya fue PROCESADO por Hacienda (Sello: {$invoice->sello_recibido}).");
+        }
+
+        try {
+            $resultado = $transmission->firmarYTransmitir($invoice);
+            if ($resultado['ok'] ?? false) {
+                return back()->with('success', "DTE TRANSMITIDO y PROCESADO por Hacienda. Sello de Recepción: {$resultado['selloRecibido']}");
+            }
+
+            $obs = ! empty($resultado['observaciones']) ? ' — ' . implode(' | ', $resultado['observaciones']) : '';
+
+            return back()->with('error', "Hacienda respondió [{$resultado['estado']}]: {$resultado['descripcionMsg']}{$obs}");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Error al firmar o transmitir a Hacienda: ' . $e->getMessage());
+        }
+    }
+
+    public function consultMh(Invoice $invoice, MhTransmissionService $transmission): RedirectResponse
+    {
+        try {
+            $data = $transmission->consultarEstadoDte($invoice);
+            if (! $data) {
+                return back()->with('error', 'No se obtuvo respuesta de Hacienda al consultar el DTE.');
+            }
+
+            $estado = $data['estado'] ?? 'SIN ESTADO';
+            $sello = $data['selloRecibido'] ?? 'N/A';
+
+            return back()->with('success', "Consulta Hacienda: Estado [{$estado}] · Sello: {$sello}");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Error consultando en Hacienda: ' . $e->getMessage());
+        }
     }
 
     public function destroy(Invoice $invoice): RedirectResponse

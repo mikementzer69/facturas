@@ -31,6 +31,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('/comprobantes/{invoice}/estado', [InvoiceController::class, 'updateStatus'])
         ->name('invoices.status');
 
+    Route::post('/comprobantes/{invoice}/transmitir', [InvoiceController::class, 'transmit'])
+        ->name('invoices.transmit');
+
+    Route::post('/comprobantes/{invoice}/consultar-mh', [InvoiceController::class, 'consultMh'])
+        ->name('invoices.consult-mh');
+
     Route::get('/comprobantes/{invoice}/pdf', [InvoiceController::class, 'pdf'])
         ->name('invoices.pdf');
 
@@ -39,5 +45,6 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/configuracion', [SettingController::class, 'edit'])->name('settings.edit');
     Route::put('/configuracion', [SettingController::class, 'update'])->name('settings.update');
+    Route::post('/configuracion/probar-hacienda', [SettingController::class, 'testMh'])->name('settings.test-mh');
     Route::put('/configuracion/password', [SettingController::class, 'updatePassword'])->name('settings.password');
 });

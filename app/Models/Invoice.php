@@ -16,6 +16,11 @@ class Invoice extends Model
         'codigo_generacion',
         'numero_control',
         'sello_recibido',
+        'fh_procesamiento',
+        'observaciones_mh',
+        'respuesta_mh',
+        'jws_firmado',
+        'dte_json',
         'ambiente',
         'tipo_modelo',
         'tipo_operacion',
@@ -45,6 +50,7 @@ class Invoice extends Model
         'total_pagar',
         'total_letras',
         'estado',
+        'estado_mh',
         'observaciones',
     ];
 
@@ -53,6 +59,8 @@ class Invoice extends Model
         return [
             'fec_emi' => 'date',
             'doc_relacionado_fecha' => 'date',
+            'observaciones_mh' => 'array',
+            'respuesta_mh' => 'array',
             'total_no_suj' => 'decimal:2',
             'total_exenta' => 'decimal:2',
             'total_gravada' => 'decimal:2',

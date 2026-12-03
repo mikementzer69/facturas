@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\IssuerSetting;
 use App\Services\ElSalvadorCatalogs;
+use App\Services\Mh\FirmadorService;
+use App\Services\Mh\MhAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -105,6 +107,23 @@ class SettingController extends Controller
         $issuer->update($data);
 
         return back()->with('success', 'Configuración del emisor, credenciales MH y SMTP guardadas correctamente.');
+    }
+
+    public function testMh(FirmadorService $firmador, MhAuthService $authService): RedirectResponse
+    {
+        $issuer = IssuerSetting::current();
+
+        $certificado = $firmador->verificarCertificado($issuer);
+        $autenticacion = $authService->probarAutenticacionReal($issuer);
+
+        $todoOk = ($certificado['ok'] ?? false) && ($autenticacion['ok'] ?? false);
+
+        return back()->with('mh_test_result', [
+            'ok' => $todoOk,
+            'certificado' => $certificado,
+            'autenticacion' => $autenticacion,
+            'probado_en' => now()->format('d/m/Y H:i:s'),
+        ]);
     }
 
     public function updatePassword(Request $request): RedirectResponse

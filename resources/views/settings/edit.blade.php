@@ -4,8 +4,51 @@
 @section('header', 'Configuración del Emisor y Seguridad')
 @section('subheader', 'Datos fiscales, credenciales API de Hacienda, certificado digital (.crt) y correo saliente SMTP')
 
+@section('header_actions')
+    <form method="POST" action="{{ route('settings.test-mh') }}">
+        @csrf
+        <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
+            Probar Conexión con Hacienda
+        </button>
+    </form>
+@endsection
+
 @section('content')
     <div class="space-y-6">
+        @if (session('mh_test_result'))
+            @php $res = session('mh_test_result'); @endphp
+            <div class="rounded-xl border {{ $res['ok'] ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50 border-amber-300' }} p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-sm {{ $res['ok'] ? 'text-emerald-900' : 'text-amber-900' }}">
+                        {{ $res['ok'] ? '✓ Diagnóstico Hacienda: TODO LISTO PARA TRANSMITIR EN VIVO' : '⚠ Diagnóstico Hacienda: Revisa los detalles abajo' }}
+                    </h3>
+                    <span class="text-xs text-slate-500">Probado: {{ $res['probado_en'] }}</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div class="bg-white rounded-lg border {{ $res['certificado']['ok'] ? 'border-emerald-200' : 'border-rose-200' }} p-3.5 space-y-1">
+                        <div class="font-bold {{ $res['certificado']['ok'] ? 'text-emerald-700' : 'text-rose-700' }}">
+                            {{ $res['certificado']['ok'] ? '✓' : '✕' }} 1. Certificado Digital (.crt) y Firma RS512
+                        </div>
+                        <div class="text-slate-700">{{ $res['certificado']['mensaje'] }}</div>
+                        @if (! empty($res['certificado']['archivo']))
+                            <div class="text-slate-500 font-mono">Archivo: {{ $res['certificado']['archivo'] }} @if(!empty($res['certificado']['nit_crt'])) · NIT CRT: {{ $res['certificado']['nit_crt'] }} @endif</div>
+                        @endif
+                    </div>
+
+                    <div class="bg-white rounded-lg border {{ $res['autenticacion']['ok'] ? 'border-emerald-200' : 'border-rose-200' }} p-3.5 space-y-1">
+                        <div class="font-bold {{ $res['autenticacion']['ok'] ? 'text-emerald-700' : 'text-rose-700' }}">
+                            {{ $res['autenticacion']['ok'] ? '✓' : '✕' }} 2. Autenticación API Ministerio de Hacienda
+                        </div>
+                        <div class="text-slate-700">{{ $res['autenticacion']['mensaje'] }}</div>
+                        <div class="text-slate-500 font-mono truncate">{{ $res['autenticacion']['url'] ?? '' }}</div>
+                        @if (! empty($res['autenticacion']['token_valido_hasta']))
+                            <div class="text-emerald-700 font-medium">Token válido hasta: {{ $res['autenticacion']['token_valido_hasta'] }}</div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @endif
         <form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data"
               class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-8">
             @csrf

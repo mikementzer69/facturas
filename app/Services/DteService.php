@@ -200,27 +200,29 @@ class DteService
     }
 
     /**
-     * Construye el JSON DTE conforme a la estructura oficial del Ministerio de Hacienda de El Salvador.
+     * Construye el JSON DTE ESTRICTO para firma JWS y transmisión a Hacienda
+     * cumpliendo los esquemas oficiales fe-fc-v1, fe-ccf-v3, fe-nc-v3 y fe-fse-v1.
      */
-    public static function construirJsonDte(Invoice $invoice, ?IssuerSetting $issuer = null): array
+    public static function construirJsonDteParaFirma(Invoice $invoice, ?IssuerSetting $issuer = null): array
     {
         $invoice->loadMissing(['client', 'items']);
         $issuer ??= IssuerSetting::current();
-        $meta = ElSalvadorCatalogs::tiposDte()[$invoice->tipo_dte] ?? ['version' => 1];
+        $tipo = $invoice->tipo_dte;
+        $meta = ElSalvadorCatalogs::tiposDte()[$tipo] ?? ['version' => 1];
 
         $identificacion = [
-            'version' => $meta['version'],
-            'ambiente' => $invoice->ambiente,
-            'tipoDte' => $invoice->tipo_dte,
-            'numeroControl' => $invoice->numero_control,
-            'codigoGeneracion' => $invoice->codigo_generacion,
-            'tipoModelo' => (int) $invoice->tipo_modelo,
-            'tipoOperacion' => (int) $invoice->tipo_operacion,
+            'version' => (int) $meta['version'],
+            'ambiente' => (string) ($invoice->ambiente ?: $issuer->ambiente ?: '00'),
+            'tipoDte' => $tipo,
+            'numeroControl' => strtoupper($invoice->numero_control),
+            'codigoGeneracion' => strtoupper($invoice->codigo_generacion),
+            'tipoModelo' => (int) ($invoice->tipo_modelo ?: 1),
+            'tipoOperacion' => (int) ($invoice->tipo_operacion ?: 1),
             'tipoContingencia' => null,
             'motivoContin' => null,
             'fecEmi' => $invoice->fec_emi->format('Y-m-d'),
             'horEmi' => substr((string) $invoice->hor_emi, 0, 8),
-            'tipoMoneda' => $invoice->tipo_moneda,
+            'tipoMoneda' => 'USD',
         ];
 
         $emisor = [
@@ -230,7 +232,7 @@ class DteService
             'codActividad' => $issuer->cod_actividad,
             'descActividad' => $issuer->desc_actividad,
             'nombreComercial' => $issuer->nombre_comercial ?: $issuer->nombre,
-            'tipoEstablecimiento' => $issuer->tipo_establecimiento,
+            'tipoEstablecimiento' => $issuer->tipo_establecimiento ?: '02',
             'direccion' => [
                 'departamento' => $issuer->departamento,
                 'municipio' => $issuer->municipio,
@@ -245,94 +247,369 @@ class DteService
         ];
 
         $client = $invoice->client;
+        $deptoCli = $client->departamento ?: $issuer->departamento;
+        $muniCli = $client->municipio ?: $issuer->municipio;
+        $dirCli = trim((string) ($client->complemento_direccion ?: 'El Salvador'));
+        $condOp = (int) ($invoice->condicion_operacion ?: 1);
+
+        // --- DTE 14: Factura de Sujeto Excluido (fe-fse-v1) ---
+        if ($tipo === '14') {
+            unset($emisor['nombreComercial'], $emisor['tipoEstablecimiento']);
+            $emisor['telefono'] = preg_replace('/[^0-9]/', '', (string) $issuer->telefono);
+
+            $soloDig = preg_replace('/[^0-9]/', '', (string) $client->num_documento);
+            $tipoDocFse = $client->tipo_documento ?: '13';
+            $numDocFse = in_array($tipoDocFse, ['13', '36'], true) ? $soloDig : trim((string) $client->num_documento);
+
+            $sujetoExcluido = [
+                'tipoDocumento' => $tipoDocFse,
+                'numDocumento' => $numDocFse,
+                'nombre' => $client->nombre,
+                'codActividad' => $client->cod_actividad ?: null,
+                'descActividad' => $client->desc_actividad ?: 'Servicios / Bienes Varios',
+                'direccion' => [
+                    'departamento' => $deptoCli,
+                    'municipio' => $muniCli,
+                    'complemento' => $dirCli,
+                ],
+                'telefono' => $client->telefono ? preg_replace('/[^0-9]/', '', $client->telefono) : null,
+                'correo' => $client->correo ?: null,
+            ];
+
+            $cuerpo = $invoice->items->map(fn ($item, $idx) => [
+                'numItem' => (int) ($item->num_item ?: ($idx + 1)),
+                'tipoItem' => (int) ($item->tipo_item ?: 2),
+                'cantidad' => (float) $item->cantidad,
+                'codigo' => $item->codigo ?: ('FSE-' . ($idx + 1)),
+                'uniMedida' => (int) ($item->uni_medida ?: 59),
+                'descripcion' => $item->descripcion,
+                'precioUni' => (float) $item->precio_uni,
+                'montoDescu' => (float) $item->monto_descu,
+                'compra' => round((float) $item->venta_gravada, 2),
+            ])->values()->all();
+
+            return [
+                'identificacion' => $identificacion,
+                'emisor' => $emisor,
+                'sujetoExcluido' => $sujetoExcluido,
+                'cuerpoDocumento' => $cuerpo,
+                'resumen' => [
+                    'totalCompra' => round((float) $invoice->sub_total_ventas, 2),
+                    'descu' => 0.00,
+                    'totalDescu' => round((float) $invoice->total_descu, 2),
+                    'subTotal' => round((float) $invoice->sub_total, 2),
+                    'ivaRete1' => 0.00,
+                    'reteRenta' => round((float) $invoice->rete_renta, 2),
+                    'totalPagar' => round((float) $invoice->total_pagar, 2),
+                    'totalLetras' => $invoice->total_letras,
+                    'condicionOperacion' => $condOp,
+                    'pagos' => [[
+                        'codigo' => $invoice->forma_pago ?: '01',
+                        'montoPago' => round((float) $invoice->total_pagar, 2),
+                        'referencia' => null,
+                        'plazo' => $condOp === 2 ? ($invoice->plazo ?: '01') : null,
+                        'periodo' => $condOp === 2 ? (int) ($invoice->periodo ?: 30) : null,
+                    ]],
+                    'observaciones' => $invoice->observaciones ?: null,
+                ],
+                'apendice' => null,
+            ];
+        }
+
+        // --- DTE 05: Nota de Crédito (fe-nc-v3) ---
+        if ($tipo === '05') {
+            unset($emisor['codEstableMH'], $emisor['codEstable'], $emisor['codPuntoVentaMH'], $emisor['codPuntoVenta']);
+            $numDocRel = strtoupper(trim((string) ($invoice->doc_relacionado_numero ?: '')));
+
+            $receptor = [
+                'nit' => preg_replace('/[^0-9]/', '', (string) $client->num_documento),
+                'nrc' => preg_replace('/[^0-9]/', '', (string) ($client->nrc ?: '')),
+                'nombre' => $client->nombre,
+                'codActividad' => $client->cod_actividad ?: '46631',
+                'descActividad' => $client->desc_actividad ?: 'Comercio al por mayor',
+                'nombreComercial' => $client->nombre_comercial ?: null,
+                'direccion' => [
+                    'departamento' => $deptoCli,
+                    'municipio' => $muniCli,
+                    'complemento' => $dirCli,
+                ],
+                'telefono' => $client->telefono ?: null,
+                'correo' => $client->correo ?: null,
+            ];
+
+            $cuerpo = $invoice->items->map(fn ($item, $idx) => [
+                'numItem' => (int) ($item->num_item ?: ($idx + 1)),
+                'tipoItem' => (int) ($item->tipo_item ?: 1),
+                'numeroDocumento' => $numDocRel ?: null,
+                'cantidad' => (float) $item->cantidad,
+                'codigo' => $item->codigo ?: ('ITEM-' . ($idx + 1)),
+                'codTributo' => null,
+                'uniMedida' => (int) ($item->uni_medida ?: 59),
+                'descripcion' => $item->descripcion,
+                'precioUni' => (float) $item->precio_uni,
+                'montoDescu' => (float) $item->monto_descu,
+                'ventaNoSuj' => round((float) $item->venta_no_suj, 2),
+                'ventaExenta' => round((float) $item->venta_exenta, 2),
+                'ventaGravada' => round((float) $item->venta_gravada, 2),
+                'tributos' => ((float) $item->venta_gravada > 0) ? ['20'] : null,
+            ])->values()->all();
+
+            $tributosResumen = ((float) $invoice->total_iva > 0) ? [[
+                'codigo' => '20',
+                'descripcion' => 'Impuesto al Valor Agregado 13%',
+                'valor' => round((float) $invoice->total_iva, 2),
+            ]] : null;
+
+            return [
+                'identificacion' => $identificacion,
+                'documentoRelacionado' => $numDocRel ? [[
+                    'tipoDocumento' => $invoice->doc_relacionado_tipo ?: '03',
+                    'tipoGeneracion' => 2,
+                    'numeroDocumento' => $numDocRel,
+                    'fechaEmision' => $invoice->doc_relacionado_fecha?->format('Y-m-d') ?: $invoice->fec_emi->format('Y-m-d'),
+                ]] : null,
+                'emisor' => $emisor,
+                'receptor' => $receptor,
+                'ventaTercero' => null,
+                'cuerpoDocumento' => $cuerpo,
+                'resumen' => [
+                    'totalNoSuj' => round((float) $invoice->total_no_suj, 2),
+                    'totalExenta' => round((float) $invoice->total_exenta, 2),
+                    'totalGravada' => round((float) $invoice->total_gravada, 2),
+                    'subTotalVentas' => round((float) $invoice->sub_total_ventas, 2),
+                    'descuNoSuj' => 0.00,
+                    'descuExenta' => 0.00,
+                    'descuGravada' => 0.00,
+                    'totalDescu' => round((float) $invoice->total_descu, 2),
+                    'tributos' => $tributosResumen,
+                    'subTotal' => round((float) $invoice->sub_total, 2),
+                    'ivaPerci1' => 0.00,
+                    'ivaRete1' => round((float) $invoice->iva_rete1, 2),
+                    'reteRenta' => round((float) $invoice->rete_renta, 2),
+                    'montoTotalOperacion' => round((float) $invoice->monto_total_operacion, 2),
+                    'totalLetras' => $invoice->total_letras,
+                    'condicionOperacion' => $condOp,
+                ],
+                'extension' => [
+                    'nombEntrega' => null,
+                    'docuEntrega' => null,
+                    'nombRecibe' => null,
+                    'docuRecibe' => null,
+                    'observaciones' => $invoice->observaciones ?: null,
+                ],
+                'apendice' => null,
+            ];
+        }
+
+        // --- DTE 03: Comprobante de Crédito Fiscal (fe-ccf-v3) ---
+        if ($tipo === '03') {
+            $receptor = [
+                'nit' => preg_replace('/[^0-9]/', '', (string) $client->num_documento),
+                'nrc' => preg_replace('/[^0-9]/', '', (string) ($client->nrc ?: '')),
+                'nombre' => $client->nombre,
+                'codActividad' => $client->cod_actividad ?: '46631',
+                'descActividad' => $client->desc_actividad ?: 'Comercio al por mayor',
+                'nombreComercial' => $client->nombre_comercial ?: null,
+                'direccion' => [
+                    'departamento' => $deptoCli,
+                    'municipio' => $muniCli,
+                    'complemento' => $dirCli,
+                ],
+                'telefono' => $client->telefono ?: null,
+                'correo' => $client->correo ?: null,
+            ];
+
+            $cuerpo = $invoice->items->map(fn ($item, $idx) => [
+                'numItem' => (int) ($item->num_item ?: ($idx + 1)),
+                'tipoItem' => (int) ($item->tipo_item ?: 1),
+                'numeroDocumento' => null,
+                'cantidad' => (float) $item->cantidad,
+                'codigo' => $item->codigo ?: ('ITEM-' . ($idx + 1)),
+                'codTributo' => null,
+                'uniMedida' => (int) ($item->uni_medida ?: 59),
+                'descripcion' => $item->descripcion,
+                'precioUni' => (float) $item->precio_uni,
+                'montoDescu' => (float) $item->monto_descu,
+                'ventaNoSuj' => round((float) $item->venta_no_suj, 2),
+                'ventaExenta' => round((float) $item->venta_exenta, 2),
+                'ventaGravada' => round((float) $item->venta_gravada, 2),
+                'tributos' => ((float) $item->venta_gravada > 0) ? ['20'] : null,
+                'psv' => 0.00,
+                'noGravado' => 0.00,
+            ])->values()->all();
+
+            $tributosResumen = ((float) $invoice->total_iva > 0) ? [[
+                'codigo' => '20',
+                'descripcion' => 'Impuesto al Valor Agregado 13%',
+                'valor' => round((float) $invoice->total_iva, 2),
+            ]] : null;
+
+            return [
+                'identificacion' => $identificacion,
+                'documentoRelacionado' => null,
+                'emisor' => $emisor,
+                'receptor' => $receptor,
+                'otrosDocumentos' => null,
+                'ventaTercero' => null,
+                'cuerpoDocumento' => $cuerpo,
+                'resumen' => [
+                    'totalNoSuj' => round((float) $invoice->total_no_suj, 2),
+                    'totalExenta' => round((float) $invoice->total_exenta, 2),
+                    'totalGravada' => round((float) $invoice->total_gravada, 2),
+                    'subTotalVentas' => round((float) $invoice->sub_total_ventas, 2),
+                    'descuNoSuj' => 0.00,
+                    'descuExenta' => 0.00,
+                    'descuGravada' => 0.00,
+                    'porcentajeDescuento' => 0.00,
+                    'totalDescu' => round((float) $invoice->total_descu, 2),
+                    'tributos' => $tributosResumen,
+                    'subTotal' => round((float) $invoice->sub_total, 2),
+                    'ivaPerci1' => 0.00,
+                    'ivaRete1' => round((float) $invoice->iva_rete1, 2),
+                    'reteRenta' => round((float) $invoice->rete_renta, 2),
+                    'montoTotalOperacion' => round((float) $invoice->monto_total_operacion, 2),
+                    'totalNoGravado' => 0.00,
+                    'totalPagar' => round((float) $invoice->total_pagar, 2),
+                    'totalLetras' => $invoice->total_letras,
+                    'saldoFavor' => 0.00,
+                    'condicionOperacion' => $condOp,
+                    'pagos' => [[
+                        'codigo' => $invoice->forma_pago ?: '01',
+                        'montoPago' => round((float) $invoice->total_pagar, 2),
+                        'referencia' => null,
+                        'plazo' => $condOp === 2 ? ($invoice->plazo ?: '01') : null,
+                        'periodo' => $condOp === 2 ? (int) ($invoice->periodo ?: 30) : null,
+                    ]],
+                    'numPagoElectronico' => null,
+                ],
+                'extension' => [
+                    'nombEntrega' => null,
+                    'docuEntrega' => null,
+                    'nombRecibe' => null,
+                    'docuRecibe' => null,
+                    'observaciones' => $invoice->observaciones ?: null,
+                    'placaVehiculo' => null,
+                ],
+                'apendice' => null,
+            ];
+        }
+
+        // --- DTE 01: Factura Consumidor Final (fe-fc-v1) ---
+        $numDocRaw = trim((string) ($client->num_documento ?: ''));
+        $tipoDocFc = $numDocRaw !== '' ? ($client->tipo_documento ?: '13') : null;
+        if ($numDocRaw !== '') {
+            $soloDig = preg_replace('/[^0-9]/', '', $numDocRaw);
+            if ($tipoDocFc === '13' && strlen($soloDig) === 9) {
+                $numDocFc = substr($soloDig, 0, 8) . '-' . substr($soloDig, 8, 1);
+            } elseif ($tipoDocFc === '36') {
+                $numDocFc = $soloDig;
+            } else {
+                $numDocFc = $numDocRaw;
+            }
+        } else {
+            $numDocFc = null;
+        }
+
         $receptor = [
-            'tipoDocumento' => $client->tipo_documento,
-            'numDocumento' => $client->num_documento,
-            'nrc' => $client->nrc ?: null,
+            'tipoDocumento' => $tipoDocFc,
+            'numDocumento' => $numDocFc,
+            'nrc' => null,
             'nombre' => $client->nombre,
-            'nombreComercial' => $client->nombre_comercial ?: null,
-            'codActividad' => $client->cod_actividad ?: null,
-            'descActividad' => $client->desc_actividad ?: null,
+            'codActividad' => null,
+            'descActividad' => null,
             'direccion' => [
-                'departamento' => $client->departamento,
-                'municipio' => $client->municipio,
-                'complemento' => $client->complemento_direccion ?: 'El Salvador',
+                'departamento' => $deptoCli,
+                'municipio' => $muniCli,
+                'complemento' => $dirCli,
             ],
             'telefono' => $client->telefono ?: null,
             'correo' => $client->correo ?: null,
         ];
 
-        $cuerpoDocumento = $invoice->items->map(function ($item) use ($invoice) {
-            $base = [
-                'numItem' => (int) $item->num_item,
-                'tipoItem' => (int) $item->tipo_item,
-                'cantidad' => (float) $item->cantidad,
-                'codigo' => $item->codigo ?: null,
-                'uniMedida' => (int) $item->uni_medida,
-                'descripcion' => $item->descripcion,
-                'precioUni' => (float) $item->precio_uni,
-                'montoDescu' => (float) $item->monto_descu,
-            ];
-
-            if ($invoice->tipo_dte === '14') {
-                $base['compra'] = (float) $item->venta_gravada;
-            } else {
-                $base['ventaNoSuj'] = (float) $item->venta_no_suj;
-                $base['ventaExenta'] = (float) $item->venta_exenta;
-                $base['ventaGravada'] = (float) $item->venta_gravada;
-                $base['tributos'] = ($invoice->tipo_dte === '03' || $invoice->tipo_dte === '05') && $item->venta_gravada > 0 ? ['20'] : null;
-                if ($invoice->tipo_dte === '01') {
-                    $base['ivaItem'] = (float) $item->iva_item;
-                }
-            }
-
-            return $base;
-        })->values()->all();
-
-        $resumen = [
-            'totalNoSuj' => (float) $invoice->total_no_suj,
-            'totalExenta' => (float) $invoice->total_exenta,
-            'totalGravada' => (float) $invoice->total_gravada,
-            'subTotalVentas' => (float) $invoice->sub_total_ventas,
-            'descuNoSuj' => (float) $invoice->descu_no_suj,
-            'descuExenta' => (float) $invoice->descu_exenta,
-            'descuGravada' => (float) $invoice->descu_gravada,
-            'totalDescu' => (float) $invoice->total_descu,
-            'subTotal' => (float) $invoice->sub_total,
-            'ivaRete1' => (float) $invoice->iva_rete1,
-            'reteRenta' => (float) $invoice->rete_renta,
-            'montoTotalOperacion' => (float) $invoice->monto_total_operacion,
-            'totalPagar' => (float) $invoice->total_pagar,
-            'totalLetras' => $invoice->total_letras,
-            'totalIva' => (float) $invoice->total_iva,
-            'condicionOperacion' => (int) $invoice->condicion_operacion,
-            'pagos' => [
-                [
-                    'codigo' => $invoice->forma_pago,
-                    'montoPago' => (float) $invoice->total_pagar,
-                    'referencia' => null,
-                    'plazo' => $invoice->plazo,
-                    'periodo' => $invoice->periodo,
-                ],
-            ],
-        ];
+        $cuerpo = $invoice->items->map(fn ($item, $idx) => [
+            'numItem' => (int) ($item->num_item ?: ($idx + 1)),
+            'tipoItem' => (int) ($item->tipo_item ?: 2),
+            'numeroDocumento' => null,
+            'cantidad' => (float) $item->cantidad,
+            'codigo' => $item->codigo ?: ('ITEM-' . ($idx + 1)),
+            'codTributo' => null,
+            'uniMedida' => (int) ($item->uni_medida ?: 59),
+            'descripcion' => $item->descripcion,
+            'precioUni' => (float) $item->precio_uni,
+            'montoDescu' => (float) $item->monto_descu,
+            'ventaNoSuj' => round((float) $item->venta_no_suj, 2),
+            'ventaExenta' => round((float) $item->venta_exenta, 2),
+            'ventaGravada' => round((float) $item->venta_gravada, 2),
+            'tributos' => null,
+            'psv' => 0.00,
+            'noGravado' => 0.00,
+            'ivaItem' => round((float) $item->iva_item, 2),
+        ])->values()->all();
 
         return [
             'identificacion' => $identificacion,
-            'documentoRelacionado' => $invoice->doc_relacionado_numero ? [[
-                'tipoDocumento' => $invoice->doc_relacionado_tipo,
-                'tipoGeneracion' => 2,
-                'numeroDocumento' => $invoice->doc_relacionado_numero,
-                'fechaEmision' => $invoice->doc_relacionado_fecha?->format('Y-m-d'),
-            ]] : null,
+            'documentoRelacionado' => null,
             'emisor' => $emisor,
-            $invoice->tipo_dte === '14' ? 'sujetoExcluido' : 'receptor' => $receptor,
-            'cuerpoDocumento' => $cuerpoDocumento,
-            'resumen' => $resumen,
-            'extension' => [
-                'observaciones' => $invoice->observaciones,
+            'receptor' => $receptor,
+            'otrosDocumentos' => null,
+            'ventaTercero' => null,
+            'cuerpoDocumento' => $cuerpo,
+            'resumen' => [
+                'totalNoSuj' => round((float) $invoice->total_no_suj, 2),
+                'totalExenta' => round((float) $invoice->total_exenta, 2),
+                'totalGravada' => round((float) $invoice->total_gravada, 2),
+                'subTotalVentas' => round((float) $invoice->sub_total_ventas, 2),
+                'descuNoSuj' => 0.00,
+                'descuExenta' => 0.00,
+                'descuGravada' => 0.00,
+                'porcentajeDescuento' => 0.00,
+                'totalDescu' => round((float) $invoice->total_descu, 2),
+                'tributos' => null,
+                'subTotal' => round((float) $invoice->sub_total, 2),
+                'ivaRete1' => round((float) $invoice->iva_rete1, 2),
+                'reteRenta' => round((float) $invoice->rete_renta, 2),
+                'montoTotalOperacion' => round((float) $invoice->monto_total_operacion, 2),
+                'totalNoGravado' => 0.00,
+                'totalPagar' => round((float) $invoice->total_pagar, 2),
+                'totalLetras' => $invoice->total_letras,
+                'totalIva' => round((float) $invoice->total_iva, 2),
+                'saldoFavor' => 0.00,
+                'condicionOperacion' => $condOp,
+                'pagos' => [[
+                    'codigo' => $invoice->forma_pago ?: '01',
+                    'montoPago' => round((float) $invoice->total_pagar, 2),
+                    'referencia' => null,
+                    'plazo' => $condOp === 2 ? ($invoice->plazo ?: '01') : null,
+                    'periodo' => $condOp === 2 ? (int) ($invoice->periodo ?: 30) : null,
+                ]],
+                'numPagoElectronico' => null,
             ],
-            'selloRecibido' => $invoice->sello_recibido,
+            'extension' => [
+                'nombEntrega' => null,
+                'docuEntrega' => null,
+                'nombRecibe' => null,
+                'docuRecibe' => null,
+                'observaciones' => $invoice->observaciones ?: null,
+                'placaVehiculo' => null,
+            ],
+            'apendice' => null,
         ];
+    }
+
+    /**
+     * Construye el JSON DTE de respaldo para descarga (incluye firma y sello si ya fue procesado).
+     */
+    public static function construirJsonDte(Invoice $invoice, ?IssuerSetting $issuer = null): array
+    {
+        $dte = self::construirJsonDteParaFirma($invoice, $issuer);
+
+        if ($invoice->jws_firmado) {
+            $dte['firmaElectronica'] = $invoice->jws_firmado;
+        }
+        if ($invoice->sello_recibido) {
+            $dte['selloRecibido'] = $invoice->sello_recibido;
+        }
+
+        return $dte;
     }
 }

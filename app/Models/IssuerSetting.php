@@ -26,6 +26,8 @@ class IssuerSetting extends Model
         'ambiente',
         'mh_user',
         'mh_password',
+        'token_cache',
+        'token_expires_at',
         'certificado_path',
         'certificado_password',
         'smtp_host',
@@ -39,6 +41,7 @@ class IssuerSetting extends Model
 
     protected $hidden = [
         'mh_password',
+        'token_cache',
         'certificado_password',
         'smtp_password',
     ];
@@ -50,6 +53,7 @@ class IssuerSetting extends Model
             'certificado_password' => 'encrypted',
             'smtp_password' => 'encrypted',
             'smtp_port' => 'integer',
+            'token_expires_at' => 'datetime',
         ];
     }
 
