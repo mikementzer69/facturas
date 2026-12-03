@@ -92,7 +92,7 @@ class ElSalvadorCatalogs
         return [
             1 => 'Contado',
             2 => 'A Crédito',
-            3 => 'Otro',
+            3 => 'Otro (Mixto)',
         ];
     }
 
