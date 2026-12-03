@@ -5,11 +5,27 @@
 @section('subheader', 'Número de Control: ' . $invoice->numero_control)
 
 @section('header_actions')
+    @php
+        $telWa = preg_replace('/[^0-9]/', '', (string) ($invoice->client->telefono ?? ''));
+        if (strlen($telWa) === 8) {
+            $telWa = '503' . $telWa;
+        }
+        $textoWa = "Hola {$invoice->client->nombre}, le comparto su {$invoice->tipo_dte_nombre} electrónica:\n"
+            . "N° Control: {$invoice->numero_control}\n"
+            . "Código Generación: {$invoice->codigo_generacion}\n"
+            . ($invoice->sello_recibido ? "Sello MH: {$invoice->sello_recibido}\n" : '')
+            . "Total: $" . number_format($invoice->total_pagar, 2) . " USD\n"
+            . "Consulta MH: {$urlConsulta}";
+        $waUrl = ($telWa ? "https://wa.me/{$telWa}?text=" : 'https://wa.me/?text=') . rawurlencode($textoWa);
+    @endphp
     <a href="{{ route('invoices.pdf', $invoice) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm">
         Descargar PDF
     </a>
-    <a href="{{ route('invoices.json', $invoice) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium">
-        JSON DTE
+    <a href="{{ route('invoices.json', $invoice) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+        Descargar JSON
+    </a>
+    <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
+        WhatsApp
     </a>
     <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium cursor-pointer">
         Imprimir
@@ -115,6 +131,11 @@
         {{-- Encabezado oficial --}}
         <div class="flex flex-col md:flex-row justify-between gap-6 border-b-2 border-slate-800 pb-6">
             <div>
+                @if (! empty($logoDataUri))
+                    <div class="mb-3">
+                        <img src="{{ $logoDataUri }}" alt="Logo Emisor" class="h-12 w-auto object-contain">
+                    </div>
+                @endif
                 <div class="text-xs font-bold uppercase tracking-wider text-blue-700">Documento Tributario Electrónico (DTE)</div>
                 <h2 class="text-xl font-bold text-slate-900 mt-1">{{ strtoupper($invoice->tipo_dte_nombre_largo) }}</h2>
                 <div class="mt-3 text-xs text-slate-600 space-y-1">

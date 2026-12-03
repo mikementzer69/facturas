@@ -199,6 +199,20 @@ class DteService
         return (new QRCode($options))->render(self::urlConsultaPublica($invoice));
     }
 
+    public static function logoDataUri(): ?string
+    {
+        foreach (['images/logo-emisor.png', 'images/logo-emisor.jpg', 'images/logo-emisor.jpeg'] as $rel) {
+            $full = public_path($rel);
+            if (is_file($full)) {
+                $mime = str_ends_with($rel, '.png') ? 'image/png' : 'image/jpeg';
+
+                return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($full));
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Construye el JSON DTE ESTRICTO para firma JWS y transmisión a Hacienda
      * cumpliendo los esquemas oficiales fe-fc-v1, fe-ccf-v3, fe-nc-v3 y fe-fse-v1.
@@ -601,7 +615,8 @@ class DteService
      */
     public static function construirJsonDte(Invoice $invoice, ?IssuerSetting $issuer = null): array
     {
-        $dte = self::construirJsonDteParaFirma($invoice, $issuer);
+        $decoded = $invoice->dte_json ? json_decode($invoice->dte_json, true) : null;
+        $dte = is_array($decoded) ? $decoded : self::construirJsonDteParaFirma($invoice, $issuer);
 
         if ($invoice->jws_firmado) {
             $dte['firmaElectronica'] = $invoice->jws_firmado;

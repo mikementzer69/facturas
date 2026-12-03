@@ -165,8 +165,9 @@ class InvoiceController extends Controller
         $issuer = IssuerSetting::current();
         $qrDataUri = DteService::generarQrDataUri($invoice);
         $urlConsulta = DteService::urlConsultaPublica($invoice);
+        $logoDataUri = DteService::logoDataUri();
 
-        return view('invoices.show', compact('invoice', 'issuer', 'qrDataUri', 'urlConsulta'));
+        return view('invoices.show', compact('invoice', 'issuer', 'qrDataUri', 'urlConsulta', 'logoDataUri'));
     }
 
     public function edit(Invoice $invoice): View
@@ -295,8 +296,9 @@ class InvoiceController extends Controller
         $invoice->load(['client', 'items']);
         $issuer = IssuerSetting::current();
         $qrDataUri = DteService::generarQrDataUri($invoice);
+        $logoDataUri = DteService::logoDataUri();
 
-        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'issuer', 'qrDataUri'))
+        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'issuer', 'qrDataUri', 'logoDataUri'))
             ->setPaper('letter', 'portrait');
 
         $filename = $invoice->numero_control . '.pdf';

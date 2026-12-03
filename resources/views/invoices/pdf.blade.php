@@ -33,13 +33,18 @@
     <table class="header-table">
         <tr>
             <td style="width: 78%; padding-right: 12px;">
+                @if (! empty($logoDataUri))
+                    <div style="margin-bottom: 6px;">
+                        <img src="{{ $logoDataUri }}" alt="Logo Emisor" style="max-height: 46px; width: auto;">
+                    </div>
+                @endif
                 <div class="title-tag">Documento Tributario Electrónico (DTE) · El Salvador</div>
                 <div class="doc-title">{{ strtoupper($invoice->tipo_dte_nombre_largo) }}</div>
                 <div><strong>Código de Generación:</strong> <span class="mono">{{ $invoice->codigo_generacion }}</span></div>
                 <div><strong>Número de Control:</strong> <span class="mono">{{ $invoice->numero_control }}</span></div>
-                <div><strong>Sello de Recepción:</strong> <span class="mono">{{ $invoice->sello_recibido ?: 'Pendiente / Registro Personal' }}</span></div>
-                <div><strong>Fecha y Hora de Emisión:</strong> {{ $invoice->fec_emi->format('d/m/Y') }} {{ substr((string)$invoice->hor_emi, 0, 8) }} &nbsp;|&nbsp; <strong>Moneda:</strong> {{ $invoice->tipo_moneda }}</div>
-                <div><strong>Modelo:</strong> {{ $invoice->tipo_modelo == 1 ? 'Previo' : 'Diferido' }} &nbsp;|&nbsp; <strong>Operación:</strong> {{ $invoice->tipo_operacion == 1 ? 'Normal' : 'Contingencia' }} &nbsp;|&nbsp; <strong>Ambiente:</strong> {{ $invoice->ambiente === '01' ? 'Producción' : 'Pruebas' }}</div>
+                <div><strong>Sello de Recepción:</strong> <span class="mono">{{ $invoice->sello_recibido ?: 'Pendiente de transmisión MH' }}</span></div>
+                <div><strong>Fecha y Hora de Emisión:</strong> {{ $invoice->fec_emi->format('d/m/Y') }} {{ substr((string)$invoice->hor_emi, 0, 8) }}@if($invoice->fh_procesamiento) &nbsp;|&nbsp; <strong>Procesado MH:</strong> {{ $invoice->fh_procesamiento }}@endif</div>
+                <div><strong>Modelo:</strong> {{ $invoice->tipo_modelo == 1 ? 'Previo' : 'Diferido' }} &nbsp;|&nbsp; <strong>Operación:</strong> {{ $invoice->tipo_operacion == 1 ? 'Normal' : 'Contingencia' }} &nbsp;|&nbsp; <strong>Moneda:</strong> {{ $invoice->tipo_moneda }} &nbsp;|&nbsp; <strong>Ambiente:</strong> {{ $invoice->ambiente === '01' ? 'Producción' : 'Pruebas' }}</div>
             </td>
             <td style="width: 22%;">
                 <div class="qr-box">

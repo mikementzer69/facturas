@@ -102,7 +102,8 @@
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
                                     <a href="{{ route('invoices.show', $inv) }}" class="text-blue-600 hover:underline font-medium">Ver</a>
-                                    <a href="{{ route('invoices.pdf', $inv) }}" class="text-emerald-700 hover:underline font-medium">PDF</a>
+                                    <a href="{{ route('invoices.pdf', $inv) }}" class="text-rose-600 hover:underline font-semibold">PDF</a>
+                                    <a href="{{ route('invoices.json', $inv) }}" class="text-indigo-600 hover:underline font-semibold">JSON</a>
                                     <a href="{{ route('invoices.edit', $inv) }}" class="text-slate-600 hover:underline">Editar</a>
                                 </td>
                             </tr>
